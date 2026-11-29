@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "export",
   images: { unoptimized: true },
+  // The game used to be a static page; links and open tabs from before still find it. The query (?replay) carries over.
+  redirects: async () => [{ source: "/game/index.html", destination: "/game", permanent: false }],
   turbopack: {
     rules: {
       "*.css": {

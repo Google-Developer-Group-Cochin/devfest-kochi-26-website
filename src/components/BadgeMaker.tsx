@@ -3,7 +3,6 @@
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
 import { event, kochi } from "@/content/site";
-import { attempt } from "./eggs";
 import { braceD, gdgPieces as pieces } from "./shape-data";
 import { tabPath } from "./shapes";
 
@@ -258,13 +257,6 @@ export default function BadgeMaker() {
     const css = getComputedStyle(document.documentElement);
     draw(ctx, name, role, css.getPropertyValue("--font-google-sans") || "sans-serif", css.getPropertyValue("--font-google-sans-code") || "monospace", art, photo);
   }, [name, role, ready, art, photo]);
-
-  // Easter egg: one name, written on the card, opens a coupon. Tried once typing pauses.
-  useEffect(() => {
-    if (name.trim().length < 4) return;
-    const t = setTimeout(() => attempt("badge", name), 500);
-    return () => clearTimeout(t);
-  }, [name]);
 
   useEffect(() => {
     if (!photoUrl) return;

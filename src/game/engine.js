@@ -6,11 +6,11 @@
    ========================================================= */
 /**
  * Starts the game in the page. Call once, after the markup in GameScreen.tsx is in the document.
- * @param {{scoreRun: typeof import("./score.mjs").scoreRun, fonts?: {mono?: string, pixel?: string, malayalam?: string}}} options
- *   scoreRun from score.mjs; fonts: CSS font-family lists for canvas text (next/font renames the families)
+ * @param {{scoreRun: typeof import("./score.mjs").scoreRun, fonts?: {mono?: string}}} options
+ *   scoreRun from score.mjs; fonts: CSS font-family list for canvas text (next/font renames the family)
  */
 export function startGame({scoreRun,fonts={}}){
-const MONO=fonts.mono||'monospace',PIXEL=fonts.pixel||'monospace',MALAYALAM=fonts.malayalam||"'Noto Sans Malayalam'";
+const MONO=fonts.mono||'monospace';
 let VW=480,VH=270,UU=2;const TS=16;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 ctx.imageSmoothingEnabled=false;
@@ -50,7 +50,7 @@ function B(w,h){
 }
 /* legend:  # solid  = one-way  ^ spikes  ~ water  g nano-banana bridge
    o banana chip  * gemma gem  C chaya kada (checkpoint)  P start  E launch key  K kili sign
-   b bug-crab  a auto-rickshaw  w hallucination wisp  c crow
+   b bug-crab (theyyam paint)  a auto-rickshaw  w hallucination wisp  c crow
    N cheena-vala net (vertical)  H houseboat  T metro  M plank  V lift
    S A2A relay switch  B boss  p coconut palm */
 
@@ -226,6 +226,26 @@ const AM={};{const mk=o=>{const s=outline(mkAmmu(o),'#120a18');return[s,flip(s)]
 const KPAL={G:'#3fd06a',g:'#1f8a3a',k:'#101010',r:'#e63b2e',y:'#f0b030',R:'#d23a6a'};
 const KILI=[["...GGG...","..GGGkG..",".GGGGGGrr","GGGGGGGr.","GgggGGG..",".gGGGR...","..y.y...."],["...GGG...","..GGGkG..",".GGGGGGrr","GgGGGGGr.","GGgggGG..",".gggGR...","..y.y...."]].map(r=>{const s=outline(mkSprite(r,KPAL),'#0c1a10');return[s,flip(s)];});
 
+/* The "bug" enemy: a theyyam crab, red and gold paint with a theyyam headdress behind. Drawn over its 14x9 hitbox,
+   facing left; the headdress and claws stick out beyond the hitbox on purpose. CRAB[walk][beads][facingRight], each
+   32x28 with the hitbox's top-left at (9,14). */
+const CRAB=(()=>{
+  const legs=(Q,f,c)=>{Q(1,6,1,1,c);Q(0,7,1,1,c);Q(-1,8+f,1,1,c);Q(3,7,1,1,c);Q(2,8,1,1,c);Q(2,9-f,1,1,c);Q(4,8,1,1,c);Q(4,9,1,1,c);};
+  const claw=(Q,f,C,L,D,tip)=>{Q(1,4,1,1,C);Q(0,3,1,2,C);Q(-1,2,1,1,C);
+    if(f){Q(-3,-4,3,1,C);Q(-2,-3,2,1,C);Q(-3,-4,1,1,tip||L);Q(-3,0,4,2,C);Q(-3,1,4,1,D);Q(-1,-2,2,2,C);}
+    else{Q(-3,-2,4,4,C);Q(-3,-2,2,1,L);Q(-3,0,2,1,D);Q(-3,-2,1,1,tip||L);Q(0,1,1,1,D);}};
+  const theyyam=(P,M,f,beat)=>{const Rr='#d6262e',Y='#f6b500',W='#fff6e0',K='#1a0f12',Dk='#9c1a20';
+    const disc=(r,col)=>{for(let y=-Math.ceil(r);y<=0;y++){const hw=Math.round(Math.sqrt(Math.max(0,r*r-y*y)));P(7-hw,3+Math.round(y*.85),hw*2,1,col);}};
+    disc(10,Rr);disc(8.5,Y);disc(7,W);disc(5.5,Dk);
+    for(let a=0;a<=10;a++){const an=Math.PI+a/10*Math.PI;P(Math.round(7+Math.cos(an)*9.3),3+Math.round(Math.sin(an)*9.3*.85),1,1,(a+beat)%2?W:K);}
+    for(const Q of[P,M]){legs(Q,Q===P?f:1-f,Dk);claw(Q,f,Rr,'#ff6a5a',Dk,Y);}
+    P(3,2,8,1,Rr);P(2,3,10,1,Rr);P(1,4,12,2,Rr);P(2,6,10,1,Rr);P(3,7,8,1,Dk);
+    P(3,3,3,1,K);P(8,3,3,1,K);P(4,3,1,1,W);P(9,3,1,1,W);
+    P(6,2,2,3,Y);P(6,3,2,1,W);P(4,5,6,1,Y);P(5,6,4,1,K);P(2,4,1,2,W);P(11,4,1,2,W);};
+  const frame=(f,beat)=>{const c=document.createElement('canvas');c.width=30;c.height=26;const x=c.getContext('2d'),ox=8,oy=13;
+    const P=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(ox+a,oy+b,w,h);},M=(a,b,w,h,col)=>P(14-a-w,b,w,h,col);
+    theyyam(P,M,f,beat);const s=outline(c,'#120a18');return[s,flip(s)];};
+  return[0,1].map(f=>[0,1].map(beat=>frame(f,beat)));})();
 /* ---------------- AUDIO ---------------- */
 const AU={ctx:null,on:store.get('gik_snd',true),master:null,noise:null,music:null};
 function audioInit(){
@@ -266,7 +286,7 @@ function startMusic(){let next=AU.ctx.currentTime+.1,i=0;const bpm=112,step=60/b
       const root=ROOTS[W?W.zi:0];const n=MEL[bar][s];if(n>=0)osc(440*Math.pow(2,(root+SCALE[n]+12-69)/12),t,.18,'triangle',.05,0,AU.music);
       if(s%4===0)osc(440*Math.pow(2,(root-12+(bar===3?-2:0)-69)/12),t,.2,'square',.025,0,AU.music);}
   }}
-function setSound(on){AU.on=on;store.set('gik_snd',on);if(AU.master)AU.master.gain.value=on?.55:0;$('sndBtn').textContent=on?'♪ Sound on':'♪ Sound off';}
+function setSound(on){AU.on=on;store.set('gik_snd',on);if(AU.master)AU.master.gain.value=on?.55:0;$('sndBtn').textContent=on?'Sound: on':'Sound: off';}
 
 /* ---------------- BACKGROUNDS ---------------- */
 function layer(w,h,fn,wrap=true){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');for(const d of wrap?[0,-w,w]:[0]){x.save();x.translate(d,0);fn(x,rng(w*7+h));x.restore();}return c;}
@@ -460,7 +480,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(state==='play'
 function canFull(){const el=document.documentElement;return !!(el.requestFullscreen||el.webkitRequestFullscreen);}
 function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
 function goFull(){if(RPMODE||!isTouch||isFull()||!canFull())return;const el=document.documentElement;try{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});const lock=()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}};if(p&&p.then)p.then(lock,()=>{});else lock();}catch(e){}}
-document.addEventListener('pointerdown',e=>{if(state!=='end'&&!e.target.closest('a,input,[data-exit],[data-pass],#pass,#board'))goFull();},true);
+document.addEventListener('pointerdown',e=>{if(state!=='end'&&!e.target.closest('a,input,[data-exit],#board'))goFull();},true);
 $('fsBtn').onclick=()=>goFull();if(!canFull())$('fsBtn').style.display='none';
 if(isTouch)document.body.classList.add('touch');
 function haptic(ms){if(isTouch&&navigator.vibrate)try{navigator.vibrate(ms);}catch(e){}}
@@ -564,7 +584,7 @@ function updWorld(dt){const pc=P.y+P.h/2;
   W.shake=Math.max(0,W.shake-30/120);}
 function say(text,t,pri){W.say={text,t,pri};}
 function keyBanner(zi,suffix){const L=LEVELS[zi];$('kbTag').textContent='LAUNCH KEY '+(zi+1)+' / 6 RECOVERED';$('kbName').textContent=L.key.name;$('kbBadge').textContent='★ '+L.key.badge+suffix;pop('kban');W.kbT=3.8;}
-function collectKey(k){k.got=true;const L=LEVELS[k.z];G.keys=Math.max(G.keys,k.z+1);W.ab=abilFor(G.keys);abilHUD(true);
+function collectKey(k){k.got=true;const L=LEVELS[k.z];G.keys=Math.max(G.keys,k.z+1);W.ab=abilFor(G.keys);dashHUD(true);
   sfx('key');haptic([20,40,20]);W.hit=.22;W.shake=6;burst(k.x,k.y,40,GC.concat(['#fff']),160,150,1);ftext(k.x,k.y-24,'LAUNCH KEY '+(k.z+1)+'/6','#FBBC04');
   keyBanner(k.z,' UNLOCKED');say(L.key.desc,7.5,2);save();}
 function zoneCheck(){const zi=zoneAt(P.x+P.w/2);if(zi===W.zi)return;W.zi=zi;W.L=LEVELS[zi];
@@ -597,7 +617,7 @@ function atRisk(){const z=W.zmax,it=W.items.filter(i=>i.got&&i.z>=z);return{chip
 function resetStop(){const lost=atRisk();G.chips-=lost.chips;G.gems-=lost.gems;G.stomps-=lost.stomps;
   for(const i of W.items)if(i.z>=W.zmax)i.got=false;
   const keysLost=W.keys.filter(k=>k.got&&k.z>=W.zmax);
-  if(keysLost.length){for(const k of keysLost)k.got=false;G.keys=Math.min(G.keys,W.zmax);W.ab=abilFor(G.keys);abilHUD(false);W.say=null;W.kbT=0;W.zbQ=null;}
+  if(keysLost.length){for(const k of keysLost)k.got=false;G.keys=Math.min(G.keys,W.zmax);W.ab=abilFor(G.keys);dashHUD(false);W.say=null;W.kbT=0;W.zbQ=null;}
   for(const e of W.ens)if(e.z>=W.zmax)Object.assign(e,mkEnemy(e.k,e.x0,e.y0-16+e.h),{stomped:false});}
 function respawn(){if(mode==='monsoon')resetStop();placePlayer(W.resp||W.zones[W.zmax].start);W.orbs.length=0;
   if(mode==='monsoon'&&W.arena&&W.arena.locked&&W.boss&&!W.boss.dead){W.boss.hp=3;for(const s of W.sw)s.on=false;}
@@ -606,9 +626,9 @@ function respawn(){if(mode==='monsoon')resetStop();placePlayer(W.resp||W.zones[W
 /* ---------------- DRAW ENTITIES ---------------- */
 function rf(e,lx,ly,w,h,col){const X=e.face>0?e.x+e.w-lx-w:e.x+lx;R(ctx,X,e.y+ly,w,h,col);} // sprites drawn facing left by default
 function drawEnemy(e){const f=Math.floor(W.t*8+e.ph)%2;
-  if(e.dead){if(e.deadT>0){ctx.globalAlpha=e.deadT/.4;R(ctx,e.x,e.y+e.h-3,e.w,3,e.k==='auto'?'#f4c430':e.k==='wisp'?'#9b59ff':e.k==='crow'?'#222':'#e5533d');ctx.globalAlpha=1;}return;}
-  if(e.k==='bug'){rf(e,2,3,10,5,'#e5533d');rf(e,3,2,8,1,'#ff7b5c');rf(e,0,1+f,2,3,'#e5533d');rf(e,12,1+f,2,3,'#e5533d');rf(e,4,0,1,2,'#3a1a10');rf(e,9,0,1,2,'#3a1a10');rf(e,3,-1,2,1,'#fff');rf(e,8,-1,2,1,'#fff');
-    for(let i=0;i<3;i++){rf(e,3+i*3+f,8,1,1,'#b33a28');}rf(e,5,4,1,1,'#ffd0c0');rf(e,8,4,1,1,'#ffd0c0');}
+  if(e.dead){if(e.deadT>0){ctx.globalAlpha=e.deadT/.4;R(ctx,e.x,e.y+e.h-3,e.w,3,e.k==='auto'?'#f4c430':e.k==='wisp'?'#9b59ff':e.k==='crow'?'#222':'#d6262e');ctx.globalAlpha=1;}return;}
+  // &1, not %2: the title screen's clock can start a few ms below zero, and a frame number of -1 would stop the game.
+  if(e.k==='bug'){ctx.drawImage(CRAB[f&1][Math.floor(W.t*2)&1][e.face>0?1:0],Math.round(e.x)-9,Math.round(e.y)-14);}
   else if(e.k==='auto'){rf(e,3,0,18,5,'#1c1c1c');rf(e,2,4,20,1,'#111');rf(e,0,5,22,7,'#f4c430');rf(e,0,5,4,5,'#9ad0e6');rf(e,0,10,22,2,'#1f8a3a');rf(e,16,5,2,7,'#1c1c1c');rf(e,2,11,5,4,'#111');rf(e,15,11,5,4,'#111');rf(e,3,12,3,2,'#777');rf(e,16,12,3,2,'#777');rf(e,-1,7,1,2,'#fff7b0');
     if(f)rf(e,23,10,2,2,'rgba(200,200,200,.5)');}
   else if(e.k==='wisp'){ctx.globalAlpha=.25;R(ctx,e.x-3,e.y-3,e.w+6,e.h+6,'#9b59ff');ctx.globalAlpha=.9;R(ctx,e.x+2,e.y,8,1,'#c9a2ff');R(ctx,e.x+1,e.y+1,10,1,'#9b59ff');R(ctx,e.x,e.y+2,12,6,'#9b59ff');R(ctx,e.x+1,e.y+8,10,2,'#8445e8');R(ctx,e.x+2+f,e.y+10,2,2,'#8445e8');R(ctx,e.x+7-f,e.y+10,2,2,'#8445e8');
@@ -681,6 +701,8 @@ function render(){const now=performance.now(),dt=Math.min(.05,(now-lastDraw)/100
   drawBG(cx,cy,dt);
   ctx.save();ctx.translate(-cx+Math.round(sx),-cy+Math.round(sy));
   for(const t of W.tiles)if(t.x<cx+VW&&t.x+t.c.width>cx&&t.y<cy+VH&&t.y+t.c.height>cy)ctx.drawImage(t.c,t.x,t.y);
+  // The Main Stage is the last stop and narrower than a wide view: its right wall carries on past the end of the world.
+  const end=W.tiles[W.tiles.length-1];for(let x=W.w*TS;x<cx+VW+TS;x+=TS)ctx.drawImage(end.c,end.c.width-TS,0,TS,end.c.height,x,end.y,TS,end.c.height);
   if(W.arena&&W.arena.locked)drawDoor();
   drawWaterGhost(cx,cy);
   for(const p of W.plats)drawPlat(p);
@@ -729,8 +751,7 @@ function advance(){
 function beginRun(){if(mode==='monsoon'&&G.reg==='wait'){$('storyPg').textContent='CONNECTING TO THE LEADERBOARD…';const g=G;g.onReg=()=>{if(G===g&&state==='story')beginRun();};return;}startRun({z:0,keys:0});}
 function pop(id){const e=$(id);e.classList.remove('go');void e.offsetWidth;e.classList.add('go');}
 function zoneBanner(i){const L=LEVELS[i];$('zbNum').textContent='STOP '+String(i+1).padStart(2,'0')+' / 06';$('zbName').textContent=L.name;$('zbMl').textContent=L.ml;pop('zban');}
-const ABL=[['dj','DOUBLE JUMP','#4285F4'],['dash','DASH','#EA4335'],['wall','WALL JUMP','#FBBC04'],['nano','GHOST BRIDGE','#34A853'],['relay','A2A RELAY','#c46bff']];
-function abilHUD(fresh){const on=ABL.filter(a=>W.ab[a[0]]);const bx=$('bX');bx.classList.toggle('hide',!W.ab.dash);if(fresh&&W.ab.dash&&!W.ab.wall){bx.classList.remove('pop');void bx.offsetWidth;bx.classList.add('pop');}$('abil').innerHTML=on.map((a,i)=>`<i class="${fresh&&i===on.length-1?'new':''}" style="border-color:${a[2]}">${a[1]}</i>`).join('');}
+function dashHUD(fresh){const bx=$('bX');bx.classList.toggle('hide',!W.ab.dash);if(fresh&&W.ab.dash&&!W.ab.wall){bx.classList.remove('pop');void bx.offsetWidth;bx.classList.add('pop');}}
 /* What a continue starts from. A replay works this out from its own simulation, so it must depend only on gameplay state. */
 function snap(){const m=mode==='monsoon',lost=m?atRisk():{chips:0,gems:0,stomps:0};
   return{mode,paid:!!P?.dead,z:W.zmax,keys:m?Math.min(G.keys,W.zmax):G.keys,time:G.time,deaths:G.deaths,chips:G.chips-lost.chips,gems:G.gems-lost.gems,stomps:G.stomps-lost.stomps,resp:W.resp,n:G.n|0,
@@ -745,15 +766,110 @@ function startRun(s){reseed(G.seed,G.n|0);IN.jp=IN.xp=IN.cut=IN.kill=0;saveQ=fal
   W.zmax=z;W.zi=z;W.L=LEVELS[z];W.resp=s.resp||W.zones[z].start;
   if(mode==='chaya'&&s.resp)for(const c of W.cps)if(c.x+3===s.resp.x&&c.y+2===s.resp.y){c.on=true;W.cpActive=c;}
   placePlayer(W.resp);W.kili={x:P.x-10,y:P.y-20};camUpdate(0,true);W.bg.th=W.zones[zoneAt(W.cam.x+VW/2)].L.theme;
-  hudCache={};state='play';clearKeys();show(null);abilHUD(false);zoneBanner(z);save();if(mode==='monsoon'&&G.unranked)warnUnranked();}
+  hudCache={};state='play';clearKeys();show(null);dashHUD(false);zoneBanner(z);save();if(mode==='monsoon'&&G.unranked)warnUnranked();}
 function rank(){const d=G.deaths;if(d===0)return'Google Developer Expert (in pain)';if(d<10)return'GDE material';if(d<25)return'Core organiser';if(d<60)return'Volunteer of the year';return'Chaya-powered survivor';}
+/* ---------------- CHALLENGE POSTER ----------------
+   The picture a player sends from the finish screen: drawn here with the game's font and sprites, 1080 wide, as a
+   post (1350 tall) or a story (1920). info: {rank (0 before posting), score, time, gems, chaya}.
+   Only the top 20 show their rank; below that the poster dares friends to beat the score.
+   Type sizes are multiples of 16 so the font's pixels stay square. */
+const scoreText=n=>(+n).toLocaleString('en-IN');
+const SHOWN=20; // rows on the leaderboard
+// A sprite without its empty margin.
+function trimmed(c){const w=c.width,h=c.height;let x0=w,y0=h,x1=-1,y1=-1;const d=c.getContext('2d').getImageData(0,0,w||1,h||1).data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
+  if(x1<0)return c;const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,-x0,-y0);return o;}
+function drawPoster(info,size){const story=size==='story',W=1080,H=story?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');x.imageSmoothingEnabled=false;const INK='#170b26',YEL='#ffc20e',RED='#ea4335';
+  // arcade lettering: drop shadow block, thick outline, fill; shrinks in whole font pixels to fit
+  const T=(s,X,Y,px,fill,{shade=INK,edge=Math.max(8,px/9),drop=px/12,rot=0,max=1000}={})=>{x.save();x.translate(X,Y);x.rotate(rot);x.textAlign='center';x.lineJoin='miter';x.miterLimit=2;
+    x.font=px+'px '+MONO;while(px>48&&x.measureText(s).width>max){px-=16;x.font=px+'px '+MONO;}
+    if(edge){x.strokeStyle=x.fillStyle=shade;x.lineWidth=edge;for(let i=drop;i>0;i-=3){x.strokeText(s,0,i);x.fillText(s,0,i);}x.strokeStyle=INK;x.strokeText(s,0,0);}
+    x.fillStyle=fill;x.fillText(s,0,0);x.restore();};
+  const cy=story?1040:700,bg=x.createRadialGradient(540,cy,60,540,cy,H*.75);bg.addColorStop(0,'#d9368b');bg.addColorStop(.4,'#6a1fa8');bg.addColorStop(1,'#1b0b3a');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  x.save();x.translate(540,cy);x.fillStyle='rgba(255,255,255,.07)';for(let i=0;i<18;i++){x.rotate(Math.PI/9);x.beginPath();x.moveTo(0,0);x.lineTo(1700,-140);x.lineTo(1700,140);x.fill();}x.restore();
+  let seed=7;const next=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<110;i++){const z=8+Math.floor(next()*3)*6;x.fillStyle=GC[i%4];x.fillRect(Math.floor(next()*W/6)*6,Math.floor(next()*H/6)*6,z,z);}
+
+  const top=story?150:20;
+  T('GLITCH IN KOCHI',540,top+92,112,'#fff',{shade:'#4285f4',drop:14});
+  const gold=px=>{const g=x.createLinearGradient(0,-px*.6,0,0);g.addColorStop(0,'#fff3a6');g.addColorStop(.55,YEL);g.addColorStop(1,'#ff8a00');return g;};
+  const far=info.rank>SHOWN;
+  if(far){T('BEAT MY',540,top+240,176,gold(176),{shade:RED,edge:28,drop:18});T('SCORE',540,top+390,176,gold(176),{shade:RED,edge:28,drop:18});}
+  else if(info.rank){T("I'M #"+info.rank,540,top+330,288,gold(288),{shade:RED,edge:34,drop:24});T('ON THE LEADERBOARD',540,top+412,64,'#fff');}
+  else{T('I FINISHED!',540,top+300,192,gold(192),{shade:RED,edge:28,drop:20});T('KEYNOTE SAVED',540,top+400,64,'#fff');}
+
+  const floor=story?1262:848,a=story?23:15;
+  x.fillStyle=INK;x.fillRect(0,floor,W,H-floor);for(let i=0;i<18;i++){x.fillStyle=GC[i%4];x.fillRect(i*60,floor,60,18);}
+  const put=(im,X,bottom,w)=>{const h=w*(im.height/im.width||1);x.drawImage(im,X,bottom-h,w,h);};
+  put(AM.jump[0],540-a*10,floor-(story?40:10),a*20);
+  put(KILI[0][1],story?800:780,story?900:610,story?200:150);
+  put(trimmed(CRAB[0][0][1]),story?70:90,floor+4,story?260:220);put(trimmed(CRAB[1][1][0]),story?770:780,floor+4,story?230:200);
+
+  const sy=floor+(story?48:36),ph=story?216:180;
+  x.fillStyle='#2b1648';x.fillRect(90,sy,900,ph);x.strokeStyle=YEL;x.lineWidth=8;x.strokeRect(90,sy,900,ph);
+  T(info.chaya?fmt(info.time):scoreText(info.score),540,sy+(story?126:105),story?176:144,'#fff',{edge:12,drop:12});
+  const gems=`  ·  ${info.gems}/${TOTALS.g} GEMS`;
+  T((info.chaya?'CHAYA MODE':`POINTS  ·  ${fmt(info.time)}`)+gems,540,sy+ph-14,48,'#ffb38a',{edge:0,max:860});
+
+  const by=story?1615:1137;
+  x.save();x.translate(540,by);x.rotate(-.035);x.fillStyle=INK;x.fillRect(-600,-62,1200,140);x.fillStyle=RED;x.fillRect(-600,-72,1200,134);x.restore();
+  T(far?'YOUR TURN!':'CAN YOU BEAT ME?',540,by+30,112,'#fff',{rot:-.035,drop:10});
+  const cta=story?1752:1247;
+  x.fillStyle=INK;x.fillRect(150,cta-40,780,88);x.fillStyle=YEL;x.fillRect(150,cta-50,780,88);
+  // The game is an easter egg: the poster and caption say where to look, never the way in.
+  T('HIDDEN ON devfestkochi.in',540,cta+10,64,INK,{edge:0,max:740});
+  T('DEVFEST KOCHI · 6 DEC   #DevFestKochi',540,story?1862:1328,48,'#fff',{edge:0});
+  return c;}
+const captionFor=i=>(i.chaya?`I saved the keynote in Glitch in Kochi (Chaya mode) in ${fmt(i.time)}. Can you beat me?`
+  :i.rank>SHOWN?`Beat my score on Glitch in Kochi: ${scoreText(i.score)}.`
+  :`${i.rank?`I'm #${i.rank} on Glitch in Kochi with`:'I scored'} ${scoreText(i.score)}${i.rank?'':' on Glitch in Kochi'}. Can you beat me?`)+" It's hidden on devfestkochi.in. Find it! #DevFestKochi";
+/* Both sizes are made as soon as the numbers are known: the share sheet only opens straight from a tap, with no
+   time to draw first. The player sees the picture and its words on the share screen before anything is sent. */
+const makeChallenge=info=>{const make=size=>new Promise(ok=>drawPoster(info,size).toBlob(b=>ok(b&&{file:new File([b],`glitch-in-kochi-${size}.png`,{type:'image/png'}),url:URL.createObjectURL(b)}),'image/png'));
+  return Promise.all([make('post'),make('story')]).then(([post,story])=>post&&story?{info,post,story}:null);};
+const dropChallenge=c=>{if(c){URL.revokeObjectURL(c.post.url);URL.revokeObjectURL(c.story.url);}};
+// challenge: the finish screen's; preview: the one on the share screen, which goes back to shareFrom.
+let challenge=null,challengeJob=0,preview=null,shareFrom='end',shareSize='post';
+function setChallenge(info){const job=++challengeJob,btn=$('shareBtn'),thumb=$('thumbBtn'),img=$('posterImg');btn.disabled=true;
+  makeChallenge(info).then(c=>{if(job!==challengeJob||!c)return dropChallenge(c);const old=challenge;challenge=c;
+    img.src=c.post.url;thumb.hidden=false;btn.disabled=false;if(preview===old&&$('share').classList.contains('show')){preview=c;drawPreview();}
+    dropChallenge(old);});}
+const canSend=file=>!!navigator.canShare?.({files:[file]});
+function drawPreview(){const{file,url}=preview[shareSize],img=$('shareImg');img.src=url;img.dataset.size=shareSize;
+  $('shareCaption').textContent=captionFor(preview.info);$('sendBtn').textContent=canSend(file)?'Share':'Save image';
+  for(const b of document.querySelectorAll('#share [data-size]'))if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.size===shareSize);}
+function openPreview(c,from){if(!c)return;preview=c;shareFrom=from;shareSize='post';drawPreview();show('share');$('share').scrollTop=0;}
+function sendPoster(){const{file}=preview[shareSize],text=captionFor(preview.info),btn=$('sendBtn');
+  // Without a share sheet that takes pictures: save the picture and copy the words.
+  const save=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    btn.textContent='Image saved';navigator.clipboard?.writeText(text).then(()=>btn.textContent='Saved · caption copied',()=>{});};
+  if(canSend(file))navigator.share({files:[file],text}).catch(e=>{if(e.name!=='AbortError')save();});else save();}
+const wireShare=()=>{$('shareBtn').onclick=$('thumbBtn').onclick=()=>{if(!$('shareBtn').disabled)openPreview(challenge,'end');};};
+/* The leaderboard offers the same for whoever posted on this device. */
+let boardChallenge=null;
+const posterOf=you=>({rank:you.rank,score:you.best,time:you.time,gems:you.gems});
+async function boardShare(you){const c=await makeChallenge(posterOf(you));if(!c)return;dropChallenge(boardChallenge);boardChallenge=c;$('boardShare').hidden=false;}
+/* The pieces of the finish screen: score beside rank, the share button, and the poster that takes the sign-in's place
+   once the score is posted. */
+const scoreTop=(big,sub)=>`<div class="nb-top"><div><div class="nb-score">${big}</div><p class="nb-sub">${sub}</p></div><div class="nb-rank" id="nbRank" hidden><div class="nb-score"></div><p class="nb-sub"></p></div></div>`;
+const SHARE_BTN='<button class="nb-share" id="shareBtn" disabled>Challenge friends</button>';
+const posterBox=(hidden,note='')=>`<div class="nb-poster" id="poster"${hidden?' hidden':''}><button class="nb-thumb" id="thumbBtn" aria-label="Preview your challenge poster" hidden><img id="posterImg" alt=""></button><p class="nb-sub" id="posterLabel">Your challenge poster · tap to preview</p>${note?`<p class="nb-sub">${note}</p>`:''}</div>`;
+const CLAIM_BOX='<div id="claimBox"><h3 id="claimHead">Join the leaderboard</h3><div id="claim"></div></div>';
+
+/* The finish and pause screens: figures in a row, and small pixel icons (text symbols look different on every phone). */
+const statCells=cells=>cells.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+const statRow=cells=>`<dl class="nb-stats">${statCells(cells)}</dl>`;
+const ICONS={board:'M1 5h2v4H1z M4 2h2v7H4z M7 4h2v5H7z',again:'M3 1h4v1h1v1h1v3H8V3H7V2H3v1H2v4h1v1h4V7h1v1H7v1H3V8H2V7H1V3h1V2h1z M6 4h4v1H9v1H7V5H6z',back:'M4 1h1v3h5v2H5v3H4V8H3V7H2V6H1V4h1V3h1V2h1z'};
+const ico=n=>`<svg class="nb-ic" viewBox="0 0 10 10" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 function showEnd(){state='end';if(RP){RP.finish();return;}G.final=recOut();store.del('gik_prog');const ranked=mode==='monsoon',score=ranked?points(true):0;const bk='gik_best_'+mode,best=store.get(bk,null);const nb=!best||G.time<best;if(nb)store.set(bk,G.time);
-  const brag=`I patched GLITCH in Kochi in ${fmtL(G.time)} with ${G.deaths} deaths, ${G.chips} banana chips and ${G.gems}/${TOTALS.g} Gemma gems (${ranked?`Monsoon mode, ${score} points`:'Chaya mode'}). See you at #DevFestKochi, 6 Dec, Infopark → devfestkochi.in`;
-  $('endBody').innerHTML=`<div class="tag">6 DECEMBER 2026 · 9:30 AM · JAIN UNIVERSITY, INFOPARK</div><h2>KEYNOTE SAVED</h2><h3 class="ml">അടിപൊളി! Adipoli!</h3><p>The lights go down. The demo runs on the first try, no hallucinations. GLITCH, now patched, apologises in three languages. Kili takes a bow.\nBuild. Secure. Scale. See you at DevFest Kochi.</p>
-  <div class="row">TIME <b>${fmtL(G.time)}${nb?' ★ BEST':''}</b> DEATHS <b>${G.deaths}</b> CHIPS <b>${G.chips}/${TOTALS.o}</b> GEMS <b>${G.gems}/${TOTALS.g}</b></div><div class="row">TITLE <b>${rank()}</b></div>
-  ${ranked?`<div class="pts">★ ${score} POINTS</div><div id="claim"></div>`:'<div class="row">CHAYA RUNS ARE UNRANKED · PLAY MONSOON FOR POINTS</div>'}
-  <div class="menu"><a href="https://devfestkochi.in/" target="_blank" rel="noopener">devfestkochi.in ↗</a><button id="bragBtn">⧉ Copy my score</button><button id="againBtn">⟲ Play again</button><button data-board>🏆 Leaderboard</button><button data-exit>✕ Back to site</button></div>`;
-  show('end');$('end').scrollTop=0;if(ranked)claim(keepPending(score));$('bragBtn').onclick=()=>{const done=()=>{$('bragBtn').textContent='✓ Copied';};try{navigator.clipboard.writeText(brag).then(done,()=>prompt('Copy:',brag));}catch(e){prompt('Copy:',brag);}};
+  $('endBody').innerHTML=`<div class="nb-cols"><div class="nb-main"><p class="nb-kicker"><span class="ml">അടിപൊളി!</span> · Keynote saved</p>
+  ${scoreTop(ranked?scoreText(score):fmtL(G.time),`${ranked?'points':'Chaya mode'} · ${rank()}`)}
+  ${statRow([[nb?'Best time':'Time',fmtL(G.time)],['Deaths',G.deaths],['Chips',`${G.chips}/${TOTALS.o}`],['Gems',`${G.gems}/${TOTALS.g}`]])}
+  ${SHARE_BTN}
+  <div class="nb-links"><button data-board>${ico('board')}Leaderboard</button><button id="againBtn">${ico('again')}Play again</button><button data-exit>${ico('back')}Back to site</button></div></div>
+  <div class="nb-side">${ranked?CLAIM_BOX+posterBox(true):posterBox(false,'Chaya runs are unranked. Play Monsoon Mode for points.')}</div></div>`;
+  show('end');$('end').scrollTop=0;wireShare();setChallenge({rank:0,score,time:G.time,gems:G.gems,chaya:!ranked});if(ranked)claim(keepPending(score));
   $('againBtn').onclick=()=>toTitle();}
 function newGame(m){mode=m;G={time:0,deaths:0,chips:0,gems:0,stomps:0,keys:0,n:0,seed:Math.random()*4294967296>>>0,rec:null};if(m==='monsoon')registerRun(G);startStory();}
 function continueGame(){const s=store.get('gik_prog',null);if(!s||s.z==null)return;mode=s.mode;
@@ -762,7 +878,7 @@ function continueGame(){const s=store.get('gik_prog',null);if(!s||s.z==null)retu
   G={run:s.run,time:s.time,deaths:s.deaths,chips:s.chips,gems:s.gems,stomps:s.stomps||0,keys:0,n:recorded?s.n:0,seed:recorded?s.seed:Math.random()*4294967296>>>0,
     rec:recorded?{segs:[...s.rec.segs.map(x=>({at:x.at,ev:x.ev})),{at:s.n,ev:'',lt:s.n,lm:0}]}:null};
   if(mode==='monsoon'){if(!s.paid)G.deaths++;G.unranked=!s.run;}startRun(s);if(G.unranked)warnUnranked();}
-function pauseGame(){if(state!=='play')return;if(mode==='monsoon')save();document.querySelector('#pause [data-act=retry]').style.display=mode==='monsoon'?'none':'';state='pause';clearKeys();$('pauseTag').textContent=(mode==='chaya'?'CHAYA':G.unranked?'MONSOON · UNRANKED':'MONSOON')+' · '+W.L.name.toUpperCase();$('pauseStats').innerHTML=`TIME <b>${fmtL(G.time)}</b> DEATHS <b>${G.deaths}</b> CHIPS <b>${G.chips}</b> KEYS <b>${G.keys}/6</b>`;show('pause');}
+function pauseGame(){if(state!=='play')return;if(mode==='monsoon')save();document.querySelector('#pause [data-act=retry]').style.display=mode==='monsoon'?'none':'';state='pause';clearKeys();$('pauseTag').textContent=W.L.name+' · '+(mode==='chaya'?'Chaya':G.unranked?'Monsoon, unranked':'Monsoon');$('pauseStats').innerHTML=statCells([['Time',fmtL(G.time)],['Deaths',G.deaths],['Chips',G.chips],['Keys',G.keys+'/6']]);show('pause');$('pause').scrollTop=0;}
 function resume(){state='play';show(null);}
 function toTitle(){state='title';W=loadWorld();placePlayer(W.start);W.cam.x=0;W.cam.y=W.zones[0].ry1*TS-VH;refreshTitle();show('title');}
 function refreshTitle(){$('unposted').hidden=!store.get('gik_pending',null);const s=store.get('gik_prog',null),c=$('cont');if(s&&s.z!=null&&!s.done){c.style.display='';c.textContent=`▸ Continue: ${LEVELS[s.z].name} (${s.mode==='chaya'?'Chaya':'Monsoon · costs a death'})`;}else c.style.display='none';}
@@ -781,8 +897,7 @@ async function api(path,body){const fail=(m,status)=>Object.assign(new Error(m||
 
 // Set by the server: the Google client id and when the board closes. null while the leaderboard is offline.
 let CFG=null;
-const closesLabel=()=>new Date(CFG.closesAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' IST';
-const prizeLine=()=>!CFG?'':CFG.open?`Top 10 in Monsoon win a surprise gift at DevFest · closes ${closesLabel()}`:'The leaderboard has closed · results are final';
+const prizeLine=()=>!CFG?'':CFG.open?'Surprise gifts at DevFest':'The leaderboard has closed · results are final';
 async function loadConfig(){try{CFG=await api('/api/config');}catch(e){CFG=null;}$('prize').textContent=prizeLine();return CFG;}
 
 // A ranked run is registered with the server as it starts; without that it can't be posted.
@@ -801,7 +916,7 @@ function loadGis(){return gis||=new Promise((ok,no)=>{const el=document.createEl
   el.onload=()=>{google.accounts.id.initialize({client_id:CFG.clientId,callback:r=>onCredential?.(r.credential)});ok();};
   el.onerror=()=>{gis=null;el.remove();no(new Error("Google sign-in couldn't load. Check your connection."));};document.head.appendChild(el);});}
 async function signInButton(box,done){await loadGis();onCredential=t=>{cred=t;done();};box.hidden=false;box.textContent='';
-  google.accounts.id.renderButton(box,{theme:'filled_black',size:'large',text:'signin_with'});}
+  google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',width:250});}
 const claimsOf=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
 const signedIn=()=>!!cred&&claimsOf(cred).exp*1000>Date.now()+5000;
 
@@ -816,84 +931,86 @@ const boardName=s=>Array.from(String(s||'').normalize('NFC').replace(/[^\p{L}\p{
 /* A finished run is posted by signing in with Google, nothing more: it goes on the board under the account's first
    name. The name form only appears if the server can't accept that name. Each run needs its own tap on the Google
    button, so on a shared phone or laptop it can't land on the previous player's account. */
-async function claim(p){const box=$('claim');
-  if(!p.run){box.innerHTML='<div class="fine"></div>';box.firstChild.textContent="This run isn't registered with the leaderboard, so it can't be ranked.";return;}
-  box.innerHTML=`<div id="gbtn" hidden></div><form id="rankForm" hidden><input name="name" maxlength="24" minlength="2" required placeholder="Name on the board" aria-label="Name shown publicly on the leaderboard" autocomplete="nickname"><button>Post score</button></form><div id="rankMsg" role="status">Checking the leaderboard…</div><div class="fine" id="privacy">Sign in with Google and your score goes on the board under your first name. Organisers also see your Google name and email to hand out gifts, and a recording of your best run's button presses to check it. All deleted 30 days after the board closes. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></div>`;
+async function claim(p){const box=$('claim'),heading=t=>{$('claimHead').textContent=t;};
+  if(!p.run){heading('Leaderboard');box.innerHTML='<div class="fine"></div>';box.firstChild.textContent="This run isn't registered with the leaderboard, so it can't be ranked.";return;}
+  box.innerHTML=`<div id="gbtn" hidden></div><form id="rankForm" hidden><input name="name" maxlength="24" minlength="2" required placeholder="Name on the board" aria-label="Name shown publicly on the leaderboard" autocomplete="nickname"><button>Post score</button></form><div id="rankMsg" role="status">Checking the leaderboard…</div><div class="fine" id="privacy">Posts under your Google first name. Organisers also see your name, email and run recording. Deleted 30 days after the board closes. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></div>`;
   const f=$('rankForm'),gbtn=$('gbtn'),msg=$('rankMsg'),input=f.elements.name,btn=f.querySelector('button');
+  const screen=box.closest('.nb-cols'),claimBox=$('claimBox'),poster=$('poster'),rankBox=$('nbRank'),label=$('posterLabel');
   input.onblur=()=>setTimeout(resize,100);
   let posting=false;
   const ask=()=>signInButton(gbtn,signedUp).catch(e=>msg.textContent=e.message);
   const post=async name=>{if(posting)return;posting=true;btn.disabled=true;gbtn.hidden=true;msg.textContent='Posting…';
     try{const r=await api('/api/leaderboard',{credential:cred,run:p.run,name,time:p.time,deaths:p.deaths,chips:p.chips,gems:p.gems,stomps:p.stomps,rec:p.rec||null});
-      store.set('gik_pass',r.pass);dropPending(p);freshTop={rows:r.top,until:Date.now()+45000};input.blur();f.remove();gbtn.remove();$('privacy').remove();
-      msg.textContent=r.pass.best>r.score?`Your best is still ${r.pass.best} · rank #${r.pass.rank}`:`Posted! You're rank #${r.pass.rank}`;
-      msg.insertAdjacentHTML('afterend','<div class="links"><button data-pass>🎫 View my pass</button></div>');}
+      dropPending(p);store.set('gik_key',r.key);freshTop={top:r.top,players:r.players,until:Date.now()+45000};input.blur();
+      if(!screen.isConnected)return;
+      // The rank is the account's best run's, which may not be this one: say so, and put that run on the poster.
+      const older=r.you.best>r.score;
+      rankBox.hidden=false;rankBox.firstChild.textContent='#'+r.you.rank;rankBox.lastChild.textContent=older?`with your best, ${scoreText(r.you.best)}`:'on the leaderboard';
+      claimBox.remove();poster.hidden=false;label.textContent='Posted! Tap your poster to preview';
+      setChallenge(posterOf(r.you));}
     catch(err){btn.disabled=false;msg.textContent=err.message;
       if(err.status===422){f.hidden=false;input.value=name;}
       else if(err.status===401){cred=null;ask();}
-      else if(err.status===400||err.status===403||err.status===409){dropPending(p);f.remove();}
+      else if(err.status===400||err.status===403||err.status===409){dropPending(p);f.remove();$('privacy').remove();heading('Leaderboard');}
       else{msg.textContent+=' Your score is kept: sign in again to retry.';ask();}}
     finally{posting=false;}};
   function signedUp(){const c=claimsOf(cred),name=boardName(c.given_name)||boardName(c.name);
     if(name.length<2){gbtn.hidden=true;f.hidden=false;msg.textContent='Choose a name for the board.';}else post(name);}
   f.onsubmit=e=>{e.preventDefault();post(input.value);};
-  if(!await loadConfig()){msg.textContent='The leaderboard is offline. Your score is kept on this device: post it later from the title screen.';return;}
-  if(!CFG.open){msg.textContent='The leaderboard has closed.';dropPending(p);return;}
-  msg.textContent=`Board closes ${closesLabel()}`;
+  const noSignIn=()=>{heading('Leaderboard');$('privacy').remove();};
+  if(!await loadConfig()){noSignIn();msg.textContent='The leaderboard is offline. Your score is kept on this device: post it later from the title screen.';return;}
+  if(!CFG.open){noSignIn();msg.textContent='The leaderboard has closed.';dropPending(p);return;}
+  msg.textContent='';
   ask();}
 
 // A finished run that never got posted, reopened from the title screen.
 function showUnposted(){const p=store.get('gik_pending',null);if(!p)return;state='end';
-  $('endBody').innerHTML=`<div class="tag">FINISHED · NOT POSTED YET</div><h2>YOUR SCORE</h2><div class="row">TIME <b>${fmtL(+p.time)}</b> DEATHS <b>${+p.deaths}</b> CHIPS <b>${+p.chips}</b> GEMS <b>${+p.gems}</b></div><div class="pts">★ ${+p.score} POINTS</div><div id="claim"></div>
-    <div class="menu"><button id="againBtn">⌂ Title screen</button><button data-board>🏆 Leaderboard</button></div>`;
-  show('end');$('againBtn').onclick=()=>toTitle();claim(p);}
+  $('endBody').innerHTML=`<div class="nb-cols"><div class="nb-main"><p class="nb-kicker">Finished · not posted yet</p>${scoreTop(scoreText(p.score),'points')}
+  ${statRow([['Time',fmtL(+p.time)],['Deaths',+p.deaths],['Chips',+p.chips],['Gems',+p.gems]])}
+  ${SHARE_BTN}
+  <div class="nb-links"><button id="againBtn">${ico('back')}Title screen</button><button data-board>${ico('board')}Leaderboard</button></div></div>
+  <div class="nb-side">${CLAIM_BOX+posterBox(true)}</div></div>`;
+  show('end');$('end').scrollTop=0;$('againBtn').onclick=()=>toTitle();wireShare();setChallenge({rank:0,score:+p.score,time:+p.time,gems:+p.gems});claim(p);}
 
-async function showBoard(){const list=$('boardList'),msg=$('boardMsg');list.textContent='';msg.textContent='Loading…';show('board');
-  try{const top=freshTop&&freshTop.until>Date.now()?freshTop.rows:(await api('/api/leaderboard')).top;await loadConfig();list.textContent='';
-    msg.textContent=top.length?prizeLine():'No scores yet. Finish a Monsoon run to be first.';
-    if(top.length)for(const[i,r]of[null,...top].entries()){const tr=list.insertRow();for(const v of r?[i,r.name,r.score,fmtL(r.time),r.deaths]:['#','NAME','POINTS','TIME','DEATHS']){const c=document.createElement(r?'td':'th');c.textContent=v;tr.appendChild(c);}}}
-  catch(err){msg.textContent=err.message;}}
+/* The top 20, and below them the device's own place if it has posted: asked for with the code it got then. */
+let boardAsk=0;
+async function showBoard(){const ask=++boardAsk,list=$('boardList'),msg=$('boardMsg');list.textContent='';msg.textContent='Loading…';
+  $('boardTag').textContent='MONSOON MODE';$('boardMe').hidden=$('boardShare').hidden=true;show('board');fadeBoard();
+  const key=store.get('gik_key',null),mine=key?api('/api/standing',{key}).then(r=>r.you,e=>{if(e.status===404)store.del('gik_key');return null;}):null;
+  try{const{top,players}=freshTop&&freshTop.until>Date.now()?freshTop:await api('/api/leaderboard');await loadConfig();if(ask!==boardAsk)return;
+    list.textContent='';$('boardScroll').scrollTop=0;msg.textContent=top.length?prizeLine():'No scores yet. Finish a Monsoon run to be first.';
+    if(players)$('boardTag').textContent=`MONSOON MODE · ${players} PLAYER${players===1?'':'S'}`;
+    if(top.length)for(const[i,r]of[null,...top].entries()){const tr=list.insertRow();if(r&&i<4)tr.className='p'+i;
+      for(const v of r?[['1ST','2ND','3RD'][i-1]||i,r.name,r.score,fmtL(r.time),r.deaths]:['#','NAME','POINTS','TIME','DEATHS']){const c=document.createElement(r?'td':'th');c.textContent=v;tr.appendChild(c);}}
+    fadeBoard();const you=await mine;if(!you||ask!==boardAsk)return;
+    const same=r=>r&&r.name===you.name&&r.score===you.best,at=same(top[you.rank-1])?you.rank-1:top.findIndex(same);if(at>=0)list.rows[at+1]?.classList.add('me');
+    $('meRank').textContent='#'+you.rank;$('meName').textContent='You · '+you.name;$('mePoints').textContent=scoreText(you.best);
+    $('meGap').textContent=you.toPass&&(!CFG||CFG.open)?`${scoreText(you.toPass)} point${you.toPass===1?'':'s'} to pass #${you.rank-1}`:'';
+    $('boardMe').hidden=false;fadeBoard();boardShare(you);}
+  catch(err){if(ask===boardAsk)msg.textContent=err.message;}}
+// The list fades at the bottom while there is more to scroll to.
+function fadeBoard(){const b=$('boardScroll');b.classList.toggle('more',b.scrollHeight-b.scrollTop-b.clientHeight>2);}
+$('boardScroll').onscroll=fadeBoard;
 
-/* The pass: what a player shows at the event to claim their place. */
-let pass=null;
-function drawPass(p,note){pass=p;const body=$('passBody');body.textContent='';$('passSave').hidden=!p;if(!p)return;
-  for(const[cls,text]of[['passName',p.name],['passCode',p.code],['row',`${note} #${p.rank} · ${p.best} POINTS · ${fmtL(p.time)}`],['fine','Top 10 when the board closes get a surprise gift. Show this code at the DevFest desk, signed in to the same Google account.']]){
-    const d=document.createElement('div');d.className=cls;d.textContent=text;body.appendChild(d);}}
-async function showPass(){const msg=$('passMsg'),gbtn=$('passBtn');show('pass');$('pass').scrollTop=0;gbtn.hidden=true;msg.textContent='Loading…';
-  drawPass(store.get('gik_pass',null),'RANK WHEN LAST CHECKED');
-  const fetchPass=async()=>{gbtn.hidden=true;msg.textContent='Checking your rank…';
-    try{const r=await api('/api/pass',{credential:cred});store.set('gik_pass',r.pass);drawPass(r.pass,'RANK');msg.textContent='';}
-    catch(e){msg.textContent=e.message;if(e.status===404){store.del('gik_pass');drawPass(null);}if(e.status===401){cred=null;showPass();}}};
-  if(!await loadConfig()){msg.textContent='The leaderboard is offline.';return;}
-  if(signedIn())return fetchPass();
-  msg.textContent=pass?'Sign in to see your current rank.':'Sign in with the Google account you posted with to get your pass.';
-  signInButton(gbtn,fetchPass).catch(e=>msg.textContent=e.message);}
-function savePass(){if(!pass)return;const c=document.createElement('canvas');c.width=1000;c.height=560;const x=c.getContext('2d');
-  x.fillStyle='#160f22';x.fillRect(0,0,1000,560);GC.forEach((col,i)=>{x.fillStyle=col;x.fillRect(i*250,0,250,14);});
-  const line=(t,y,size,col,font=MONO)=>{x.fillStyle=col;x.font=`${size}px ${font}`;x.fillText(t,60,y,880);};
-  line('GLITCH IN KOCHI · DEVFEST KOCHI 2026',90,32,'#c9b8d8');line(pass.name,180,64,'#fff4dc',PIXEL+','+MALAYALAM+',sans-serif');
-  line(pass.code,320,128,'#FBBC04');line(`#${pass.rank} WHEN SAVED · ${pass.best} POINTS · ${fmtL(pass.time)}`,410,32,'#fff4dc');
-  line('Show at the DevFest desk, signed in to the same Google account.',490,32,'#c9b8d8');
-  c.toBlob(async b=>{const file=new File([b],'glitch-in-kochi-pass.png',{type:'image/png'});
-    if(navigator.canShare?.({files:[file]}))try{await navigator.share({files:[file]});return;}catch(e){if(e.name==='AbortError')return;}
-    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});}
-$('passSave').onclick=savePass;
-
-$('boardBack').onclick=$('passBack').onclick=()=>show(state==='end'?'end':'title');
+$('boardBack').onclick=()=>show(state==='end'?'end':'title');
+$('shareBack').onclick=()=>show(shareFrom);$('boardShare').onclick=()=>openPreview(boardChallenge,'board');$('sendBtn').onclick=sendPoster;
+for(const b of document.querySelectorAll('#share button[data-size]'))b.onclick=()=>{shareSize=b.dataset.size;drawPreview();};
 // The 404 page embeds the game; its close button is ours.
 const embedded=window.parent!==window;if(embedded)document.body.classList.add('embed');
-document.addEventListener('click',e=>{const b=e.target.closest('[data-exit],[data-board],[data-pass],[data-unposted]');if(!b)return;
-  if(b.hasAttribute('data-board'))showBoard();else if(b.hasAttribute('data-pass'))showPass();else if(b.hasAttribute('data-unposted'))showUnposted();else if(embedded)exitGame();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-exit],[data-board],[data-unposted]');if(!b)return;
+  if(b.hasAttribute('data-board'))showBoard();else if(b.hasAttribute('data-unposted'))showUnposted();else if(embedded)exitGame();});
 function exitGame(){if(mode==='monsoon')save();parent.postMessage({type:'gik:close'},location.origin);}
 // Escape backs out of menus.
-function escapeMenu(){if($('board').classList.contains('show'))$('boardBack').click();else if($('pass').classList.contains('show'))$('passBack').click();else if(state==='story')toTitle();
+function escapeMenu(){if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
   else if(embedded&&(state==='title'||state==='end'))exitGame();else return false;return true;}
 if(!RPMODE)loadConfig();
 addEventListener('pagehide',()=>{if(mode==='monsoon')save();});
 
 /* ---------------- LOOP ---------------- */
 function resize(){if(document.activeElement?.tagName==='INPUT')return;const iw=innerWidth,ih=innerHeight;
-  if(isTouch&&iw>ih){VH=236;VW=clamp(Math.round(VH*iw/ih),400,560);}else{VH=270;VW=480;}
+  // A window wider than 16:9 shows more to the sides (up to 560) instead of black bars. VW is only for looking:
+  // nothing in the simulation reads it or the camera, so recordings replay the same at any width.
+  if(isTouch&&iw>ih){VH=236;VW=clamp(Math.round(VH*iw/ih),400,560);}else{VH=270;VW=clamp(Math.round(VH*iw/ih),480,560);}
   if(cv.width!==VW||cv.height!==VH){cv.width=VW;cv.height=VH;ctx.imageSmoothingEnabled=false;for(const k in skyCache)delete skyCache[k];}
   const sc=Math.min(iw/VW,ih/VH);const w=Math.floor(VW*sc),h=Math.floor(VH*sc);const wr=$('wrap');wr.style.width=w+'px';wr.style.height=h+'px';
   UU=h/270;document.documentElement.style.setProperty('--u',UU.toFixed(3)+'px');document.documentElement.style.setProperty('--uu',UU.toFixed(3)+'px');

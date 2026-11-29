@@ -5,7 +5,7 @@ import { startGame } from "./engine";
 import { scoreRun } from "./score.mjs";
 import "./game.css";
 
-export type GameFonts = { mono: string; pixel: string; malayalam: string };
+export type GameFonts = { mono: string };
 
 let started = false;
 
@@ -29,7 +29,7 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
         <canvas id="c" width="480" height="270" />
       
         <div id="hud">
-          <div className="lv"><span className="num" id="hNum">01 / 06</span><div><b id="hName">Fort Kochi Shore</b><small className="ml" id="hMl">ഫോർട്ട് കൊച്ചി</small><div className="abil" id="abil" /></div></div>
+          <div className="lv"><span className="num" id="hNum">01 / 06</span><div><b id="hName">Fort Kochi Shore</b><small className="ml" id="hMl">ഫോർട്ട് കൊച്ചി</small></div></div>
           <div className="stats">
             <span className="stat" id="stScore" title="Points"><span>★</span><span id="hScore">0</span></span>
             <span className="stat" title="Banana chips"><svg viewBox="0 0 8 8" shapeRendering="crispEdges"><rect x="2" y="1" width="4" height="6" fill="#f2c94c"/><rect x="1" y="2" width="6" height="4" fill="#f2c94c"/><rect x="3" y="3" width="2" height="2" fill="#c9962a"/></svg><span id="hChips">0</span></span>
@@ -58,7 +58,7 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
           <div className="ctl kb">← → MOVE · SPACE JUMP · SHIFT DASH · ↓+JUMP DROP · ESC PAUSE</div>
           <div className="ctl tc">DRAG LEFT SIDE TO RUN · TAP JUMP (HOLD = HIGHER) · DRAG DOWN + JUMP TO DROP</div>
           <p className="prize" id="prize"></p>
-          <div className="links"><button type="button" data-board="">🏆 Leaderboard</button><button type="button" data-pass="">🎫 My pass</button><button type="button" data-unposted="" id="unposted" hidden>▸ Post unposted score</button><button type="button" data-exit="">✕ Back to site</button></div>
+          <div className="links"><button type="button" data-board="">🏆 Leaderboard</button><button type="button" data-unposted="" id="unposted" hidden>▸ Post unposted score</button><button type="button" data-exit="">✕ Back to site</button></div>
         </div>
       
         <div id="story" className="panel dimbg">
@@ -69,25 +69,44 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
         <div id="cardP" className="panel dimbg"><div className="card" id="cardBody" /></div>
       
         <div id="pause" className="panel dimbg">
-          <div className="card">
-            <div className="tag" id="pauseTag">CHAYA · FORT KOCHI</div>
-            <h2 className="big">PAUSED</h2>
-            <div className="row" id="pauseStats" />
-            <div className="menu">
-              <button type="button" className="pri" data-act="resume">▶ Resume</button>
-              <button type="button" data-act="retry">↺ Retry checkpoint</button>
-              <button type="button" data-act="restart">⟲ Restart this stop</button>
-              <button type="button" data-act="sound" id="sndBtn">♪ Sound on</button>
-              <button type="button" data-act="full">⛶ Fullscreen</button>
-              <button type="button" data-act="quit">⌂ Title screen</button>
-              <button type="button" data-exit="">✕ Back to site</button>
+          <div className="nb">
+            <p className="nb-kicker" id="pauseTag">Fort Kochi Shore · Chaya</p>
+            <h2 className="nb-title">Paused</h2>
+            <dl className="nb-stats" id="pauseStats" />
+            <div className="nb-menu">
+              <button type="button" className="pri" data-act="resume">
+                <svg className="nb-ic" viewBox="0 0 10 10" shapeRendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M2 1h2v1h2v1h2v1h1v2H8v1H6v1H4v1H2z"/></svg>
+                Resume
+              </button>
+              <button type="button" data-act="retry">Retry checkpoint</button>
+              <button type="button" data-act="restart">Restart this stop</button>
+              <button type="button" data-act="sound" id="sndBtn">Sound: on</button>
+              <button type="button" data-act="full">Fullscreen</button>
+              <button type="button" data-act="quit">Quit to title</button>
+              <button type="button" data-exit="">Back to site</button>
             </div>
           </div>
         </div>
-      
-        <div id="end" className="panel dimbg"><div className="card" id="endBody" /></div>
-        <div id="board" className="panel dimbg"><div className="card"><div className="tag">MONSOON MODE · TOP 20</div><h3 style={{ marginTop: "calc(var(--u)*3)" }}>Leaderboard</h3><div id="boardScroll"><table id="boardList" /></div><div id="boardMsg" className="next" /><div className="links"><button type="button" id="boardBack">◂ Back</button></div></div></div>
-        <div id="pass" className="panel dimbg"><div className="card"><div className="tag">GLITCH IN KOCHI · PLAYER PASS</div><div id="passBody" /><div id="passBtn" /><div className="fine" id="passMsg" role="status" /><div className="links"><button type="button" id="passSave" hidden>⤓ Save as image</button><button type="button" id="passBack">◂ Back</button></div></div></div>
+
+        <div id="end" className="panel dimbg"><div className="nb" id="endBody" /></div>
+        <div id="share" className="panel dimbg">
+          <div className="nb">
+            <div className="nb-cols">
+              <img id="shareImg" alt="Preview of your challenge poster" />
+              <div className="nb-send">
+                <h3>Your challenge poster</h3>
+                <div className="nb-sizes" role="group" aria-label="Poster size">
+                  <button type="button" data-size="post" aria-pressed="true">Post</button>
+                  <button type="button" data-size="story" aria-pressed="false">Story</button>
+                </div>
+                <p className="nb-caption" id="shareCaption" />
+                <button type="button" className="nb-share" id="sendBtn">Share</button>
+                <button type="button" className="nb-text" id="shareBack">Back</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="board" className="panel dimbg"><div className="card"><div className="tag" id="boardTag">MONSOON MODE</div><h3 style={{ marginTop: "calc(var(--u)*3)" }}>Leaderboard</h3><div id="boardScroll"><table id="boardList" /></div><div id="boardMe" hidden><b id="meRank" /><span><span id="meName" /><small id="meGap" /></span><i id="mePoints" /></div><div id="boardMsg" className="next" /><div className="boardEnd"><button type="button" className="nb-share" id="boardShare" hidden>Challenge friends</button><div className="links"><button type="button" id="boardBack">◂ Back</button></div></div></div></div>
       
         <div id="touch">
           <div id="stick"><div id="stBase" /><div id="stKnob" /><div id="stHint">◀ DRAG ▶</div></div>

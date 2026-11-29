@@ -45,8 +45,10 @@ On the 404 page, tapping the ferry opens Glitch in Kochi, a pixel platformer. It
 
 - Only finished **Monsoon** (hard) runs score points. Chaya mode has checkpoints and is unranked.
 - In Monsoon, dying restarts the stop: its monsters come back, and whatever you picked up there (including its Launch Key) is lost. Quitting and continuing restarts the stop too, and counts as a death.
-- A finished run is posted by **Sign in with Google**, with no other step: it appears under the account's first name (a name box only shows if that name can't be used). Each account has one entry, its best run, and gets a pass with a code. What's stored is described on `/privacy`; keep that page in step with the code.
-- The board closes **5 December 2026, 11:59 PM IST** unless organisers change it. The top 10 get a surprise gift.
+- A finished run is posted by **Sign in with Google**, with no other step: it appears under the account's first name (a name box only shows if that name can't be used). Each account has one entry, its best run. What's stored is described on `/privacy`; keep that page in step with the code.
+- The board closes **5 December 2026, 11:59 PM IST** unless organisers change it. There are surprise gifts at DevFest; who gets them isn't decided yet.
+- The leaderboard screen lists the top 20. A device that has posted also sees its own place under the list: posting gives it a random code, which it sends to `POST /api/standing`. Posters of ranks past 20 say "beat my score" instead of the rank.
+- The closing time isn't shown in the game for now; the board still closes then.
 - The game's text uses the fan-made font "Pokemon Fire Red" by KaelinT (CC BY-SA 3.0, `src/app/fonts/pokemon-fire-red.LICENSE.txt`). Canvas labels are 16px so each font pixel lands on one game pixel.
 - The score formula is in `src/game/score.mjs`, used by both the game and the server. If you change the levels, update the limits there too.
 - Each Monsoon run gets a random seed from the server when it starts, and the game records the buttons pressed at each step of the game (120 a second), across saves and continues. The recording is posted with the score, and the server keeps the one for each account's best run. The server only checks its size and shape; organisers replay it (below). A score is never refused because of its recording.
@@ -55,7 +57,7 @@ On the 404 page, tapping the ferry opens Glitch in Kochi, a pixel platformer. It
 
 ### For organisers
 
-Open `/organisers` and enter the organiser key. You can see the top 100 with their names, emails and pass codes, change the closing time, and remove an entry (which also blocks that account).
+Open `/organisers` and enter the organiser key. You can see the top 100 with their names and emails, change the closing time, and remove an entry (which also blocks that account).
 
 **Before giving out gifts**, check the top 10. The server works out each score, accepts each run once and rejects impossible numbers, but the game runs in the player's browser, so the numbers it posts could be made up. To catch that:
 
@@ -66,8 +68,6 @@ Open `/organisers` and enter the organiser key. You can see the top 100 with the
 - **Watch** plays the run in the game, as it happened, at 1x, 4x or 8x, and shows the same verdict at the end.
 
 Removing an entry is always your decision; nothing is removed automatically. What a match can't tell you: a recording made by a bot, or by someone playing in slow motion with a tool and stitching together the best attempts, replays just as well as a person's. Watch the top runs for play that looks inhumanly precise. The flags (very fast, perfect run, no recording) are also reasons to look twice, not proof. One person with several Google accounts can still enter more than once, so if in doubt, ask a winner to play a stop in front of you.
-
-**At the desk**, type the code from the winner's pass, then ask them to open My pass (title screen of the game) and sign in with the Google account listed. A screenshot of a pass can be copied; signing in can't.
 
 Names, emails and run recordings are deleted automatically 30 days after the board closes, along with the board itself. Copy anything you need from the page before then. IP addresses and device details are not stored (entries posted before this change had them; they are no longer shown, are dropped if that player posts again, and are deleted with the board in any case). Rate limits count requests per address using a hash of it, in keys that expire within a day.
 

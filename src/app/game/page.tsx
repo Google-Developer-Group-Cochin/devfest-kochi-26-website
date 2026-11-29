@@ -32,7 +32,7 @@ export default function Game() {
   return (
     <GameScreen
       className={`${gikFont.variable} ${symbols.variable} ${malayalam.variable}`}
-      fonts={{ mono: gikCanvasFont.style.fontFamily, pixel: gikCanvasFont.style.fontFamily, malayalam: malayalam.style.fontFamily }}
+      fonts={{ mono: gikCanvasFont.style.fontFamily }}
     />
   );
 }

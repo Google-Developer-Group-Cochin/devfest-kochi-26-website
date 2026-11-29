@@ -1,6 +1,6 @@
 import { googleUser } from "@/lib/google";
 import { body, fail, guard } from "@/lib/http";
-import { allow, claimRun, enabled, isBanned, isOpen, restoreRun, runInfo, submit, top } from "@/lib/leaderboard";
+import { allow, claimRun, enabled, isBanned, isOpen, playerCount, restoreRun, runInfo, submit, top } from "@/lib/leaderboard";
 import { packRecording, readRecording } from "@/lib/recording";
 import { LIMITS, MIN_SECONDS, scoreRun } from "@/game/score.mjs";
 
@@ -24,7 +24,10 @@ export async function GET(request: Request) {
   if (new URL(request.url).search) return fail("Bad request.");
   if (!enabled) return fail("The leaderboard is offline.", 503);
   // Cached briefly at the edge so a busy venue doesn't hit the database on every look.
-  return guard(async () => Response.json({ top: await top() }, { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" } }));
+  return guard(async () => {
+    const [rows, players] = await Promise.all([top(), playerCount()]);
+    return Response.json({ top: rows, players }, { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" } });
+  });
 }
 
 /** Posts a finished Monsoon run under a Google account. The browser sends what happened and its input recording; the
@@ -51,17 +54,17 @@ export async function POST(request: Request) {
     if (await isBanned(user.id)) return fail("This account was removed by the organisers.", 403);
 
     const info = await runInfo(run);
-    if (info === null) return fail("This run was already posted or has expired. Check My pass.", 409);
+    if (info === null) return fail("This run was already posted or has expired. Check the leaderboard.", 409);
     const { startedAt } = info;
     // Play time can't exceed the time since the run began (2s of slack for the network).
     const elapsed = (Date.now() - startedAt) / 1000;
     if (elapsed < time - 2) return fail("That time isn't possible.");
-    if (!(await claimRun(run))) return fail("This run was already posted or has expired. Check My pass.", 409);
+    if (!(await claimRun(run))) return fail("This run was already posted or has expired. Check the leaderboard.", 409);
 
     try {
       const score = scoreRun({ chips, gems, stomps, deaths, time, finished: true });
       const rec = readRecording(sent.rec);
-      const pass = await submit(
+      const { you, key } = await submit(
         user.id,
         {
         name,
@@ -81,7 +84,7 @@ export async function POST(request: Request) {
         rec ? packRecording(rec) : "",
       );
       // The fresh board goes back too, so the player sees themselves without waiting for the edge cache.
-      return Response.json({ score, pass, top: await top() });
+      return Response.json({ score, you, key, top: await top(), players: await playerCount() });
     } catch (error) {
       await restoreRun(run, info.raw);
       throw error;

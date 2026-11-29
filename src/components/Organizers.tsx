@@ -1,25 +1,11 @@
 import type { ReactNode } from "react";
 import organizersJson from "@/content/organizers.json";
-import teamJson from "@/content/team.json";
 import { showTba } from "@/content/site";
 import { Sticker } from "./Kochi";
 
 type Organizer = { name: string; role: string; job: string; photo?: string; linkedin?: string; x?: string };
 
 const organizers = organizersJson as Organizer[];
-
-type Member = { name: string; role: string; org: string; photo?: string; linkedin?: string };
-
-const team = teamJson as Member[];
-
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .filter(Boolean)
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
 const tints = ["var(--color-pastel-blue)", "var(--color-pastel-red)", "var(--color-pastel-green)", "var(--color-pastel-yellow)"];
 
@@ -94,45 +80,7 @@ export default function Organizers() {
         ))}
       </ul>
 
-      {team.length > 0 && (
-        <div className="mt-12 sm:mt-16">
-          <h3 className="text-[clamp(1.6rem,3.5vw,2.4rem)] font-bold tracking-tight">The team</h3>
-          <p className="mt-2 max-w-[55ch] text-lg text-ink/75">The volunteers who make DevFest Kochi happen.</p>
-          <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-            {team.map((m, i) => (
-              <li key={m.name} className="ink-border flex flex-col overflow-hidden rounded-[22px] bg-white">
-                {m.photo ? (
-                  <img src={m.photo} alt="" loading="lazy" className="aspect-square w-full border-b-2 border-ink object-cover" style={{ background: tints[i % tints.length] }} />
-                ) : (
-                  <span aria-hidden className="grid aspect-square w-full place-items-center border-b-2 border-ink text-4xl font-bold" style={{ background: tints[i % tints.length] }}>
-                    {initials(m.name)}
-                  </span>
-                )}
-                <div className="flex flex-1 flex-col p-3 sm:p-4">
-                  <h4 className="text-base leading-tight font-bold sm:text-lg">{m.name}</h4>
-                  <p className="mt-1 text-sm leading-snug text-ink/70">
-                    {m.role}
-                    {m.org && (
-                      <>
-                        , <strong className="font-bold text-ink">{m.org}</strong>
-                      </>
-                    )}
-                  </p>
-                  {m.linkedin && (
-                    <div className="mt-auto flex pt-3">
-                      <Social href={m.linkedin} label={`${m.name} on LinkedIn`}>
-                        <LinkedIn />
-                      </Social>
-                    </div>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {showTba.team && team.length === 0 && (
+      {showTba.team && (
         <div className="mt-12 sm:mt-16">
           <div className="flex flex-wrap items-center gap-3">
             <h3 className="text-[clamp(1.6rem,3.5vw,2.4rem)] font-bold tracking-tight">The team</h3>

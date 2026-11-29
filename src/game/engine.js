@@ -159,7 +159,7 @@ const LEVELS=[
 { name:'Main Stage, Infopark', ml:'ഇൻഫോപാർക്ക്', theme:'stage', boss:true,
   blurb:'8:59 AM. Jain University, Infopark campus. GLITCH has hijacked the keynote screen. Ship the fix live, in front of everyone.',
   hints:['GLITCH! Step on all three <code>A2A</code> relays to beam the patched model through it. Dodge the hallucinations!'],
-  key:{name:'Gemini 3.5 Flash',badge:'KEYNOTE READY',desc:'The model behind the keynote demo, recovered and patched. Fast, grounded, and done hallucinating.'},
+  key:{name:'Gemini 4 Neon',badge:'KEYNOTE READY',desc:'The model behind the keynote demo, recovered and patched. Fast, grounded, and done hallucinating.'},
   build(){const b=B(30,17);
     b.ground(0,29,15).fill(0,0,0,14).fill(29,0,29,14).fill(0,9,0,14,' ');
     b.put(4,14,'P').put(2,14,'K');

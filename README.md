@@ -48,6 +48,7 @@ On the 404 page, tapping the ferry opens Glitch in Kochi, a pixel platformer. It
 - A finished run is posted by **Sign in with Google**, with no other step: it appears under the account's first name (a name box only shows if that name can't be used). Each account has one entry, its best run. What's stored is described on `/privacy`; keep that page in step with the code.
 - The board closes **5 December 2026, 11:59 PM IST** unless organisers change it. There are surprise gifts at DevFest; who gets them isn't decided yet.
 - The leaderboard screen lists the top 20. A device that has posted also sees its own place under the list: posting gives it a random code, which it sends to `POST /api/standing`. Posters of ranks past 20 say "beat my score" instead of the rank.
+- The board is cached: 30 seconds at the edge (up to 90 while it refreshes) and 30 seconds in the game. A player's own post and place show at once.
 - The closing time isn't shown in the game for now; the board still closes then.
 - The game's text uses the fan-made font "Pokemon Fire Red" by KaelinT (CC BY-SA 3.0, `src/app/fonts/pokemon-fire-red.LICENSE.txt`). Canvas labels are 16px so each font pixel lands on one game pixel.
 - The score formula is in `src/game/score.mjs`, used by both the game and the server. If you change the levels, update the limits there too.

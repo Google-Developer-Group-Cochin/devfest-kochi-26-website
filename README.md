@@ -41,7 +41,7 @@ Please confirm dates, ticket links, the agenda and speaker details with the orga
 
 ## Glitch in Kochi
 
-On the 404 page, tapping the ferry (or the sign that says the page missed it) opens Glitch in Kochi, a pixel platformer. The ferry and the word "ferry" glitch every few seconds as the hint. It's its own page, `/game`, and the 404 page opens it in a frame. The code is in `src/game/`: `engine.js` is the game itself (canvas drawing, physics, levels, saves, replays), `GameScreen.tsx` mounts it, and `game.css` styles its menus. React only renders the game's elements once; the engine runs everything after that.
+On the 404 page, tapping the ferry (or the sign that says the page missed it) opens Glitch in Kochi, a pixel platformer. The ferry flies about, and it and the word "ferry" glitch every few seconds, as the hint; it holds still under the pointer. It's its own page, `/game`, and the 404 page opens it in a frame. The code is in `src/game/`: `engine.js` is the game itself (canvas drawing, physics, levels, saves, replays), `GameScreen.tsx` mounts it, and `game.css` styles its menus. React only renders the game's elements once; the engine runs everything after that.
 
 - Only finished **Monsoon** (hard) runs score points. Chaya mode has checkpoints and is unranked.
 - In Monsoon, dying restarts the stop: its monsters come back, and whatever you picked up there (including its Launch Key) is lost. Quitting and continuing restarts the stop too, and counts as a death.

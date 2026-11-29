@@ -862,15 +862,19 @@ const statCells=cells=>cells.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>
 const statRow=cells=>`<dl class="nb-stats">${statCells(cells)}</dl>`;
 const ICONS={board:'M1 5h2v4H1z M4 2h2v7H4z M7 4h2v5H7z',again:'M3 1h4v1h1v1h1v3H8V3H7V2H3v1H2v4h1v1h4V7h1v1H7v1H3V8H2V7H1V3h1V2h1z M6 4h4v1H9v1H7V5H6z',back:'M4 1h1v3h5v2H5v3H4V8H3V7H2V6H1V4h1V3h1V2h1z'};
 const ico=n=>`<svg class="nb-ic" viewBox="0 0 10 10" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+/* A Chaya finish is dared into Monsoon, the ranked game: that is the main button, and sharing steps back to a link. */
+const monsoonDare=deaths=>`<div class="nb-dare"><h3>Chaya mode? That was the warm-up.</h3><p>${deaths?`Checkpoints rescued you ${deaths===1?'once':deaths+' times'}.`:'Not a scratch, with checkpoints.'} In Monsoon, one slip restarts the whole stop${CFG&&!CFG.open?'.':', and only Monsoon gets you on the leaderboard.'}</p></div><button class="nb-share" id="monsoonBtn">Prove it in Monsoon</button>`;
 function showEnd(){state='end';if(RP){RP.finish();return;}G.final=recOut();store.del('gik_prog');const ranked=mode==='monsoon',score=ranked?points(true):0;const bk='gik_best_'+mode,best=store.get(bk,null);const nb=!best||G.time<best;if(nb)store.set(bk,G.time);
   $('endBody').innerHTML=`<div class="nb-cols"><div class="nb-main"><p class="nb-kicker"><span class="ml">അടിപൊളി!</span> · Keynote saved</p>
   ${scoreTop(ranked?scoreText(score):fmtL(G.time),`${ranked?'points':'Chaya mode'} · ${rank()}`)}
   ${statRow([[nb?'Best time':'Time',fmtL(G.time)],['Deaths',G.deaths],['Chips',`${G.chips}/${TOTALS.o}`],['Gems',`${G.gems}/${TOTALS.g}`]])}
-  ${SHARE_BTN}
-  <div class="nb-links"><button data-board>${ico('board')}Leaderboard</button><button id="againBtn">${ico('again')}Play again</button><button data-exit>${ico('back')}Back to site</button></div></div>
-  <div class="nb-side">${ranked?CLAIM_BOX+posterBox(true):posterBox(false,'Chaya runs are unranked. Play Monsoon Mode for points.')}</div></div>`;
+  ${ranked?SHARE_BTN:monsoonDare(G.deaths)}
+  <div class="nb-links">${ranked?'':'<button id="shareBtn" disabled>Challenge friends</button>'}<button data-board>${ico('board')}Leaderboard</button><button id="againBtn">${ico('again')}Play again</button><button data-exit>${ico('back')}Back to site</button></div></div>
+  <div class="nb-side">${ranked?CLAIM_BOX+posterBox(true):posterBox(false)}</div></div>`;
   show('end');$('end').scrollTop=0;wireShare();setChallenge({rank:0,score,time:G.time,gems:G.gems,chaya:!ranked});if(ranked)claim(keepPending(score));
-  $('againBtn').onclick=()=>toTitle();}
+  $('againBtn').onclick=()=>toTitle();
+  // Straight to the last page of the story: they have just read it.
+  if(!ranked)$('monsoonBtn').onclick=()=>{audioInit();newGame('monsoon');storyI=STORY.length-1;showStory();};}
 function newGame(m){mode=m;G={time:0,deaths:0,chips:0,gems:0,stomps:0,keys:0,n:0,seed:Math.random()*4294967296>>>0,rec:null};if(m==='monsoon')registerRun(G);startStory();}
 function continueGame(){const s=store.get('gik_prog',null);if(!s||s.z==null)return;mode=s.mode;
   // A run saved before recordings existed carries on without one; its score can still be posted but not replayed.

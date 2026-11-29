@@ -23,10 +23,10 @@ export async function GET(request: Request) {
   // Query strings would skip the edge cache and let anyone run up database commands.
   if (new URL(request.url).search) return fail("Bad request.");
   if (!enabled) return fail("The leaderboard is offline.", 503);
-  // Cached briefly at the edge so a busy venue doesn't hit the database on every look.
+  // Cached at the edge so a busy venue doesn't hit the database on every look: others' new scores show within 90 seconds.
   return guard(async () => {
     const [rows, players] = await Promise.all([top(), playerCount()]);
-    return Response.json({ top: rows, players }, { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" } });
+    return Response.json({ top: rows, players }, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" } });
   });
 }
 

@@ -4,6 +4,15 @@ import { useLenis } from "lenis/react";
 import { useEffect, useRef, useState } from "react";
 import { KochiArt } from "./KochiArt";
 
+/** A second way aboard: the 404 page's own words about the ferry. */
+export function FerrySign({ className, children }: { className: string; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={() => dispatchEvent(new Event("gik:board"))} className={`cursor-pointer ${className}`}>
+      {children}
+    </button>
+  );
+}
+
 /* The site's easter egg, on the 404 page: board the ferry to play Glitch in Kochi. The game is its own
    page, /game (src/game), framed here full screen; its own "Back to site" buttons ask us to close it. */
 export default function GameEgg() {
@@ -12,6 +21,12 @@ export default function GameEgg() {
   const lenis = useLenis();
   const [playing, setPlaying] = useState(false);
   const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const board = () => setPlaying(true);
+    addEventListener("gik:board", board);
+    return () => removeEventListener("gik:board", board);
+  }, []);
 
   useEffect(() => {
     if (!playing) return;
@@ -34,7 +49,10 @@ export default function GameEgg() {
   return (
     <>
       <button type="button" aria-label="Board the ferry" onClick={() => setPlaying(true)} className="block h-full cursor-pointer transition-transform active:scale-95">
-        <KochiArt id="ferry" crop={[0, 0, 1, 0.9]} className="h-full w-auto" />
+        {/* The hint that there is something to board: every few seconds the ferry glitches out. */}
+        <span className="ferry-glitch block h-full">
+          <KochiArt id="ferry" crop={[0, 0, 1, 0.9]} className="h-full w-auto" />
+        </span>
       </button>
 
       {/* Unmounted when closed, so the game's loop and music stop. */}

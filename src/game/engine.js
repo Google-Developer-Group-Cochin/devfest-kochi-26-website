@@ -925,7 +925,10 @@ function keepPending(score){const p={run:G.run,time:G.time,deaths:G.deaths,chips
   const old=store.get('gik_pending',null);if(p.run&&(!old||p.score>=old.score))store.set('gik_pending',p);return p;}
 const dropPending=p=>{if(store.get('gik_pending',null)?.run===p.run)store.del('gik_pending');};
 
-let freshTop=null;
+// The board and this device's place as last seen, kept on the device: shown at once whenever the board opens, even on a
+// new visit, while a newer copy is fetched.
+let boardCache=store.get('gik_board',null),mineCache=store.get('gik_mine',null);
+function keep(board,mine){if(board!==undefined){boardCache=board;store.set('gik_board',board);}if(mine!==undefined){mineCache=mine;store.set('gik_mine',mine);}}
 // The server's rule for board names (api/leaderboard): letters, marks, digits and a little punctuation, 24 at most.
 const boardName=s=>Array.from(String(s||'').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\u200C\u200D ._'-]/gu,'').replace(/\s+/g,' ').trim()).slice(0,24).join('').trim();
 /* A finished run is posted by signing in with Google, nothing more: it goes on the board under the account's first
@@ -941,7 +944,8 @@ async function claim(p){const box=$('claim'),heading=t=>{$('claimHead').textCont
   const ask=()=>signInButton(gbtn,signedUp).catch(e=>msg.textContent=e.message);
   const post=async name=>{if(posting)return;posting=true;btn.disabled=true;gbtn.hidden=true;msg.textContent='Posting…';
     try{const r=await api('/api/leaderboard',{credential:cred,run:p.run,name,time:p.time,deaths:p.deaths,chips:p.chips,gems:p.gems,stomps:p.stomps,rec:p.rec||null});
-      dropPending(p);store.set('gik_key',r.key);freshTop={top:r.top,players:r.players,until:Date.now()+45000};input.blur();
+      dropPending(p);store.set('gik_key',r.key);// The shared cache may not have this score yet: keep the answer for as long as it can lag behind.
+      keep({top:r.top,players:r.players,until:Date.now()+90000},{you:r.you,until:Date.now()+30000});input.blur();
       if(!screen.isConnected)return;
       // The rank is the account's best run's, which may not be this one: say so, and put that run on the poster.
       const older=r.you.best>r.score;
@@ -973,21 +977,32 @@ function showUnposted(){const p=store.get('gik_pending',null);if(!p)return;state
   show('end');$('end').scrollTop=0;$('againBtn').onclick=()=>toTitle();wireShare();setChallenge({rank:0,score:+p.score,time:+p.time,gems:+p.gems});claim(p);}
 
 /* The top 20, and below them the device's own place if it has posted: asked for with the code it got then. */
+async function getBoard(){if(boardCache&&boardCache.until>Date.now())return boardCache;
+  const{top,players}=await api('/api/leaderboard');keep({top,players,until:Date.now()+30000});return boardCache;}
+async function getMine(key){if(mineCache&&mineCache.until>Date.now())return mineCache.you;
+  try{const{you}=await api('/api/standing',{key});keep(undefined,{you,until:Date.now()+30000});return you;}
+  catch(e){if(e.status!==404)return mineCache?.you||null;store.del('gik_key');keep(undefined,null);return null;}}
+function drawBoard({top,players},keepScroll){const list=$('boardList'),box=$('boardScroll'),at=keepScroll?box.scrollTop:0;list.textContent='';
+  $('boardMsg').textContent=top.length?prizeLine():'No scores yet. Finish a Monsoon run to be first.';
+  $('boardTag').textContent='MONSOON MODE'+(players?` · ${players} PLAYER${players===1?'':'S'}`:'');
+  if(top.length)for(const[i,r]of[null,...top].entries()){const tr=list.insertRow();if(r&&i<4)tr.className='p'+i;
+    for(const v of r?[['1ST','2ND','3RD'][i-1]||i,r.name,r.score,fmtL(r.time),r.deaths]:['#','NAME','POINTS','TIME','DEATHS']){const c=document.createElement(r?'td':'th');c.textContent=v;tr.appendChild(c);}}
+  box.scrollTop=at;fadeBoard();}
+function drawMine(you,top){const same=r=>r&&r.name===you.name&&r.score===you.best,at=same(top[you.rank-1])?you.rank-1:top.findIndex(same);if(at>=0)$('boardList').rows[at+1]?.classList.add('me');
+  $('meRank').textContent='#'+you.rank;$('meName').textContent='You · '+you.name;$('mePoints').textContent=scoreText(you.best);
+  $('meGap').textContent=you.toPass&&(!CFG||CFG.open)?`${scoreText(you.toPass)} point${you.toPass===1?'':'s'} to pass #${you.rank-1}`:'';
+  $('boardMe').hidden=false;fadeBoard();}
 let boardAsk=0;
-async function showBoard(){const ask=++boardAsk,list=$('boardList'),msg=$('boardMsg');list.textContent='';msg.textContent='Loading…';
-  $('boardTag').textContent='MONSOON MODE';$('boardMe').hidden=$('boardShare').hidden=true;show('board');fadeBoard();
-  const key=store.get('gik_key',null),mine=key?api('/api/standing',{key}).then(r=>r.you,e=>{if(e.status===404)store.del('gik_key');return null;}):null;
-  try{const{top,players}=freshTop&&freshTop.until>Date.now()?freshTop:await api('/api/leaderboard');await loadConfig();if(ask!==boardAsk)return;
-    list.textContent='';$('boardScroll').scrollTop=0;msg.textContent=top.length?prizeLine():'No scores yet. Finish a Monsoon run to be first.';
-    if(players)$('boardTag').textContent=`MONSOON MODE · ${players} PLAYER${players===1?'':'S'}`;
-    if(top.length)for(const[i,r]of[null,...top].entries()){const tr=list.insertRow();if(r&&i<4)tr.className='p'+i;
-      for(const v of r?[['1ST','2ND','3RD'][i-1]||i,r.name,r.score,fmtL(r.time),r.deaths]:['#','NAME','POINTS','TIME','DEATHS']){const c=document.createElement(r?'td':'th');c.textContent=v;tr.appendChild(c);}}
-    fadeBoard();const you=await mine;if(!you||ask!==boardAsk)return;
-    const same=r=>r&&r.name===you.name&&r.score===you.best,at=same(top[you.rank-1])?you.rank-1:top.findIndex(same);if(at>=0)list.rows[at+1]?.classList.add('me');
-    $('meRank').textContent='#'+you.rank;$('meName').textContent='You · '+you.name;$('mePoints').textContent=scoreText(you.best);
-    $('meGap').textContent=you.toPass&&(!CFG||CFG.open)?`${scoreText(you.toPass)} point${you.toPass===1?'':'s'} to pass #${you.rank-1}`:'';
-    $('boardMe').hidden=false;fadeBoard();boardShare(you);}
-  catch(err){if(ask===boardAsk)msg.textContent=err.message;}}
+async function showBoard(){const ask=++boardAsk,seen=boardCache,key=store.get('gik_key',null),msg=$('boardMsg');
+  $('boardMe').hidden=$('boardShare').hidden=true;show('board');
+  if(seen){drawBoard(seen);if(key&&mineCache)drawMine(mineCache.you,seen.top);}
+  else{$('boardList').textContent='';$('boardTag').textContent='MONSOON MODE';msg.textContent='Loading…';fadeBoard();}
+  const mine=key?getMine(key):null;
+  try{const[board]=await Promise.all([getBoard(),loadConfig()]);if(ask!==boardAsk)return;
+    drawBoard(board,!!seen);const you=await mine;if(ask!==boardAsk)return;
+    if(you){drawMine(you,board.top);boardShare(you);}else $('boardMe').hidden=true;}
+  // With an older board on screen, a failed refresh leaves it there.
+  catch(err){if(ask===boardAsk&&!seen)msg.textContent=err.message;}}
 // The list fades at the bottom while there is more to scroll to.
 function fadeBoard(){const b=$('boardScroll');b.classList.toggle('more',b.scrollHeight-b.scrollTop-b.clientHeight>2);}
 $('boardScroll').onscroll=fadeBoard;
@@ -1003,7 +1018,8 @@ function exitGame(){if(mode==='monsoon')save();parent.postMessage({type:'gik:clo
 // Escape backs out of menus.
 function escapeMenu(){if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
   else if(embedded&&(state==='title'||state==='end'))exitGame();else return false;return true;}
-if(!RPMODE)loadConfig();
+// The board is fetched ahead too (it is cached at the edge), so even a first look rarely waits.
+if(!RPMODE){loadConfig();getBoard().catch(()=>{});}
 addEventListener('pagehide',()=>{if(mode==='monsoon')save();});
 
 /* ---------------- LOOP ---------------- */

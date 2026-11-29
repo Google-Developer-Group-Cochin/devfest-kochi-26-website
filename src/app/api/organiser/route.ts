@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     if (typeof sent.key !== "string" || !timingSafeEqual(digest(sent.key), digest(key))) return fail("Wrong organiser key.", 401);
 
     if (sent.replays === true) return Response.json({ replays: await replays() }, { headers: { "Cache-Control": "no-store" } });
-    if (typeof sent.remove === "string" && !(await disqualify(sent.remove))) return fail("No entry with that code.", 404);
+    if (typeof sent.remove === "string" && !(await disqualify(sent.remove))) return fail("That entry is no longer on the board.", 404);
     if ("closesAt" in sent) {
       const value = sent.closesAt;
       // The offset is required: without one the server would read the time as UTC, not Kochi time.

@@ -1,5 +1,5 @@
 // Server only. The Glitch in Kochi leaderboard, stored in Upstash Redis through its REST API (no SDK needed).
-import { createHash, randomInt } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import { type Recording, unpackRecording } from "@/lib/recording";
 
 // The Vercel Marketplace integration sets KV_*; a database created on upstash.com uses UPSTASH_*.
@@ -19,7 +19,7 @@ const RUN_TTL = 60 * 60 * 24 * 30;
 const prefix = `gik:${process.env.VERCEL_ENV ?? "development"}`;
 const SCORES = `${prefix}:scores`; // sorted set: Google account id -> rank key (score, then who got there first)
 const PLAYERS = `${prefix}:players`; // hash: account id -> Entry as JSON, and rec:<account id> -> the best run's recording
-const CODES = `${prefix}:codes`; // hash: pass code -> account id
+const KEYS = `${prefix}:keys`; // hash: the random code a device got when it posted -> account id
 const BANNED = `${prefix}:banned`; // set of account ids removed by organisers
 const CLOSES = `${prefix}:closes`; // the organisers' closing time, if they set one
 const runKey = (id: string) => `${prefix}:run:${id}`;
@@ -30,7 +30,6 @@ export type Entry = {
   name: string; // what the public board shows
   email: string;
   account: string; // the name on the Google account
-  code: string;
   score: number;
   time: number;
   deaths: number;
@@ -113,7 +112,7 @@ async function expireData() {
   const at = Math.floor((await closesAt()) / 1000) + KEEP_SECONDS;
   // A closing time far in the past must not wipe the board the moment it is saved.
   if (at * 1000 <= Date.now()) return;
-  await Promise.all([SCORES, PLAYERS, CODES, BANNED].map((key) => redis("EXPIREAT", key, at)));
+  await Promise.all([SCORES, PLAYERS, KEYS, BANNED].map((key) => redis("EXPIREAT", key, at)));
 }
 
 /** A run is registered when it starts, so a score can be checked against how long ago that was. It also gets the
@@ -148,16 +147,6 @@ const SLOT = 10_000_000;
 const EPOCH = Date.parse("2026-11-01T00:00:00+05:30");
 const rankKey = (score: number) => score * SLOT + (SLOT - 1 - Math.min(SLOT - 1, Math.max(0, Math.floor((Date.now() - EPOCH) / 1000))));
 
-// No 0/O or 1/I/L, so a code can be read out at a noisy desk.
-const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-async function newCode(player: string) {
-  for (;;) {
-    const chars = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => ALPHABET[b % ALPHABET.length]).join("");
-    const code = `${chars.slice(0, 4)}-${chars.slice(4)}`;
-    if ((await redis<number>("HSETNX", CODES, code, player)) === 1) return code;
-  }
-}
-
 export const isBanned = async (player: string) => (await redis<number>("SISMEMBER", BANNED, player)) === 1;
 
 // Entries posted before recordings were added also stored the IP address and browser; they are dropped when read, and from
@@ -175,23 +164,34 @@ async function entryOf(player: string) {
 }
 
 /** Keeps each account's best run and its recording (packed, or "" without one); a later, lower run only updates
-    the name. Returns the account's pass. */
-export async function submit(player: string, entry: Omit<Entry, "code">, recording: string) {
+    the name. Returns where the account stands, and a new code that lets this device ask again without signing in. */
+export async function submit(player: string, entry: Entry, recording: string) {
   const previous = await entryOf(player);
-  const code = previous?.code ?? (await newCode(player));
   const improved = (await redis<number>("ZADD", SCORES, "GT", "CH", rankKey(entry.score), player)) === 1;
   if (!improved && previous) await redis("HSET", PLAYERS, player, JSON.stringify({ ...previous, name: entry.name }));
-  else await redis("HSET", PLAYERS, player, JSON.stringify({ ...entry, code } satisfies Entry), recField(player), recording);
+  else await redis("HSET", PLAYERS, player, JSON.stringify(entry), recField(player), recording);
+  const key = randomBytes(16).toString("base64url");
+  await redis("HSET", KEYS, key, player);
   await expireData();
-  return (await passFor(player))!;
+  return { you: (await standing(player))!, key };
 }
 
-/** What a player can show at the event. */
-export async function passFor(player: string) {
+/** The account's best run and rank, and the points it needs to pass the player above (null at the top). */
+async function standing(player: string) {
   const [entry, rank] = await Promise.all([entryOf(player), redis<number | null>("ZREVRANK", SCORES, player)]);
   if (!entry || rank === null) return null;
-  return { name: entry.name, code: entry.code, best: entry.score, time: entry.time, rank: rank + 1 };
+  const [above] = rank ? await redis<string[]>("ZRANGE", SCORES, rank - 1, rank - 1, "REV") : [];
+  // Equal points keep whoever got there first ahead, so passing takes one point more than theirs.
+  const toPass = above ? Math.floor(Number(await redis("ZSCORE", SCORES, above)) / SLOT) - entry.score + 1 : null;
+  return { name: entry.name, best: entry.score, time: entry.time, gems: entry.gems, rank: rank + 1, toPass };
 }
+
+export async function standingFor(key: string) {
+  const player = await redis<string | null>("HGET", KEYS, key);
+  return player ? standing(player) : null;
+}
+
+export const playerCount = () => redis<number>("ZCARD", SCORES);
 
 async function ranked(count: number) {
   const ids = await redis<string[]>("ZRANGE", SCORES, 0, count - 1, "REV");
@@ -204,10 +204,7 @@ export const top = async (count = 20): Promise<Row[]> => (await ranked(count)).m
 
 /** Everything organisers need to check a winner. Personal details: only ever send this behind the organiser key. */
 export async function organiserList() {
-  return (await ranked(100)).map(({ id, ...entry }, i) => {
-    void id;
-    return { rank: i + 1, ...entry };
-  });
+  return (await ranked(100)).map((entry, i) => ({ rank: i + 1, ...entry }));
 }
 
 /** The top 10 with their recordings, for organisers to replay. Personal details: only behind the organiser key. */
@@ -215,19 +212,17 @@ export async function replays() {
   const players = await ranked(10);
   if (!players.length) return [];
   const recs = await redis<(string | null)[]>("HMGET", PLAYERS, ...players.map((p) => recField(p.id)));
-  return players.map(({ id, code, name, score, time, deaths, gems, chips, stomps, seed, recording }, i) => {
-    void id;
+  return players.map(({ id, name, score, time, deaths, gems, chips, stomps, seed, recording }, i) => {
     const rec: Recording | null = unpackRecording(recs[i]);
-    return { rank: i + 1, code, name, score, time, deaths, gems, chips, stomps, seed: seed ?? null, recording: recording ?? "none", rec };
+    return { rank: i + 1, id, name, score, time, deaths, gems, chips, stomps, seed: seed ?? null, recording: recording ?? "none", rec };
   });
 }
 
 /** Removes an entry and stops that account posting again. */
-export async function disqualify(code: string) {
-  const player = await redis<string | null>("HGET", CODES, code);
-  if (!player) return false;
-  await redis("SADD", BANNED, player);
-  await Promise.all([redis("ZREM", SCORES, player), redis("HDEL", PLAYERS, player, recField(player)), redis("HDEL", CODES, code)]);
+export async function disqualify(id: string) {
+  if (!(await entryOf(id))) return false;
+  await redis("SADD", BANNED, id);
+  await Promise.all([redis("ZREM", SCORES, id), redis("HDEL", PLAYERS, id, recField(id))]);
   await expireData();
   return true;
 }

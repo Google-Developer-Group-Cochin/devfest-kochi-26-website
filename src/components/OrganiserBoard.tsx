@@ -8,7 +8,7 @@ type Player = {
   name: string;
   email: string;
   account: string;
-  code: string;
+  id: string;
   score: number;
   time: number;
   deaths: number;
@@ -22,7 +22,7 @@ type Player = {
 };
 
 /** A top-10 entry with the recording of its run, from /api/organiser. */
-type Replay = Pick<Player, "rank" | "code" | "name" | "score" | "time" | "deaths" | "gems" | "chips" | "stomps"> & {
+type Replay = Pick<Player, "rank" | "id" | "name" | "score" | "time" | "deaths" | "gems" | "chips" | "stomps"> & {
   seed: number | null;
   recording: "stored" | "none" | "bad";
   rec: unknown;
@@ -246,7 +246,7 @@ export default function OrganiserBoard() {
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Couldn't reach the server.");
-        return Object.fromEntries((json.replays as Replay[]).map((r) => [r.code, r]));
+        return Object.fromEntries((json.replays as Replay[]).map((r) => [r.id, r]));
       })
       .catch((error: Error) => {
         replays.current = null;
@@ -275,19 +275,19 @@ export default function OrganiserBoard() {
     return checker.current.game;
   }
 
-  function check(codes: string[]) {
-    setChecks((c) => ({ ...c, ...Object.fromEntries(codes.map((code) => [code, { status: "running" } as Check])) }));
+  function check(ids: string[]) {
+    setChecks((c) => ({ ...c, ...Object.fromEntries(ids.map((id) => [id, { status: "running" } as Check])) }));
     const run = async () => {
       let all: Record<string, Replay>;
       try {
         all = await loadReplays();
       } catch (error) {
         const why = (error as Error).message;
-        setChecks((c) => ({ ...c, ...Object.fromEntries(codes.map((code) => [code, { status: "unchecked", why } as Check])) }));
+        setChecks((c) => ({ ...c, ...Object.fromEntries(ids.map((id) => [id, { status: "unchecked", why } as Check])) }));
         return;
       }
-      for (const code of codes) {
-        const r = all[code];
+      for (const id of ids) {
+        const r = all[id];
         let result: Check;
         if (!r) result = { status: "unchecked", why: "Not in the top 10 any more. Refresh the list." };
         else if (unreplayable(r)) result = { status: "unchecked", why: unreplayable(r)! };
@@ -298,7 +298,7 @@ export default function OrganiserBoard() {
             result = { status: "unchecked", why: (error as Error).message };
           }
         }
-        setChecks((c) => ({ ...c, [code]: result }));
+        setChecks((c) => ({ ...c, [id]: result }));
       }
     };
     queue.current = queue.current.then(run);
@@ -307,26 +307,26 @@ export default function OrganiserBoard() {
 
   async function checkTop() {
     setChecking(true);
-    await check(data!.players.filter((p) => p.rank <= 10).map((p) => p.code));
+    await check(data!.players.filter((p) => p.rank <= 10).map((p) => p.id));
     setChecking(false);
   }
 
-  async function watch(code: string) {
+  async function watch(id: string) {
     try {
-      const r = (await loadReplays())[code];
+      const r = (await loadReplays())[id];
       if (!r) return setMessage("Not in the top 10 any more. Refresh the list.");
       const why = unreplayable(r);
-      if (why) return setChecks((c) => ({ ...c, [code]: { status: "unchecked", why } }));
+      if (why) return setChecks((c) => ({ ...c, [id]: { status: "unchecked", why } }));
       setWatching(r);
     } catch (error) {
       setMessage((error as Error).message);
     }
   }
 
-  const wanted = find.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const shown = data?.players.filter((p) => !wanted || p.code.replace("-", "").includes(wanted) || p.email.toUpperCase().replace(/[^A-Z0-9]/g, "").includes(wanted));
+  const wanted = find.trim().toLowerCase();
+  const shown = data?.players.filter((p) => !wanted || [p.name, p.account, p.email].some((v) => v.toLowerCase().includes(wanted)));
   const top = data?.players.filter((p) => p.rank <= 10) ?? [];
-  const tally = (s: Check["status"]) => top.filter((p) => checks[p.code]?.status === s).length;
+  const tally = (s: Check["status"]) => top.filter((p) => checks[p.id]?.status === s).length;
 
   return (
     <>
@@ -363,7 +363,7 @@ export default function OrganiserBoard() {
             <button type="button" disabled={checking || !top.length} onClick={checkTop} className={button}>
               {checking ? "Checking…" : "Check top 10"}
             </button>
-            {top.some((p) => checks[p.code]) && (
+            {top.some((p) => checks[p.id]) && (
               <span className="text-ink-soft" role="status">
                 {tally("match")} match · {tally("mismatch")} don&apos;t match · {tally("unchecked")} can&apos;t be checked
                 {tally("running") ? ` · ${tally("running")} to go` : ""}
@@ -375,18 +375,14 @@ export default function OrganiserBoard() {
             came from real play of the game; it can&apos;t tell a person from a bot or a slowed-down, tool-assisted run. Watch the run to judge that.
           </p>
 
-          <p className="mt-6">
-            To verify a winner, type the code on their pass, then ask them to show they are signed in to the Google account listed.
-          </p>
-          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Pass code or email" aria-label="Find by pass code or email" className={`${field} mt-2 w-full max-w-sm font-mono`} />
+          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name or email" aria-label="Find by name or email" className={`${field} mt-6 w-full max-w-sm`} />
 
           <ol className="mt-4 space-y-3">
             {shown?.map((p) => (
-              <li key={p.code} className={`ink-border rounded-2xl p-4 ${p.rank <= 10 ? "bg-pastel-yellow" : "bg-white"}`}>
+              <li key={p.id} className={`ink-border rounded-2xl p-4 ${p.rank <= 10 ? "bg-pastel-yellow" : "bg-white"}`}>
                 <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                   <strong className="text-xl">#{p.rank}</strong>
                   <strong className="text-lg">{p.name}</strong>
-                  <code className="font-mono text-lg">{p.code}</code>
                   <strong>{p.score} points</strong>
                 </p>
                 <p className="mt-1 break-words">
@@ -403,10 +399,10 @@ export default function OrganiserBoard() {
                   ))}
                   {p.rank <= 10 && (
                     <>
-                      <button type="button" disabled={checks[p.code]?.status === "running"} onClick={() => check([p.code])} className={small}>
+                      <button type="button" disabled={checks[p.id]?.status === "running"} onClick={() => check([p.id])} className={small}>
                         Check
                       </button>
-                      <button type="button" onClick={() => watch(p.code)} className={small}>
+                      <button type="button" onClick={() => watch(p.id)} className={small}>
                         Watch
                       </button>
                     </>
@@ -414,12 +410,12 @@ export default function OrganiserBoard() {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => confirm(`Remove ${p.name} (${p.email})? This can't be undone and blocks the account.`) && send({ remove: p.code }, "Removed.")}
+                    onClick={() => confirm(`Remove ${p.name} (${p.email})? This can't be undone and blocks the account.`) && send({ remove: p.id }, "Removed.")}
                     className="ml-auto text-sm underline underline-offset-4"
                   >
                     Remove
                   </button>
-                  <CheckBadge check={checks[p.code]} />
+                  <CheckBadge check={checks[p.id]} />
                 </div>
               </li>
             ))}

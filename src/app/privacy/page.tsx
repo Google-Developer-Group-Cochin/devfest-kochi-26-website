@@ -41,7 +41,8 @@ export default function Privacy() {
         <li>your Google account&apos;s ID, name and email address;</li>
         <li>the name shown on the board, normally your Google first name;</li>
         <li>your score and run details: time, deaths, items collected and when you posted;</li>
-        <li>a recording of the buttons pressed in your best run, used to check that the score is real.</li>
+        <li>a recording of the buttons pressed in your best run, used to check that the score is real;</li>
+        <li>a random code, also kept in your browser, so the leaderboard can show your own place on that device.</li>
       </ul>
       <p className="mt-3">
         <strong>Public:</strong> your board name, score, time and deaths. <strong>Organisers only:</strong> your Google name, email and run details,

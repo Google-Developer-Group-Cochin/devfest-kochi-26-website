@@ -1,0 +1,14 @@
+pokemon-fire-red.ttf
+
+"Pokemon Fire Red" by KaelinT, Copyright KaelinT 2012. Built with FontStruct.
+https://fontstruct.com/fontstructions/show/703881
+
+Licensed under Creative Commons Attribution-ShareAlike 3.0:
+https://creativecommons.org/licenses/by-sa/3.0/
+
+Changed from the original: the end segment of the character table (cmap, U+FFFF) now maps to glyph 0 instead of
+a glyph that doesn't exist, which made browsers reject the whole font. Letter shapes are unchanged. This changed copy
+is under the same licence.
+
+It is a fan-made font; this site is not connected with Nintendo, Game Freak or
+The Pokémon Company.

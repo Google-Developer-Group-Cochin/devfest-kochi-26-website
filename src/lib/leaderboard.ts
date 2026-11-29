@@ -1,0 +1,228 @@
+// Server only. The Glitch in Kochi leaderboard, stored in Upstash Redis through its REST API (no SDK needed).
+import { createHash, randomBytes, randomInt } from "node:crypto";
+import { type Recording, unpackRecording } from "@/lib/recording";
+
+// The Vercel Marketplace integration sets KV_*; a database created on upstash.com uses UPSTASH_*.
+const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
+const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+
+export const enabled = Boolean(url && token);
+
+/** When the board closes unless organisers set another time. LEADERBOARD_CLOSES_AT overrides this default. */
+const DEFAULT_CLOSES_AT = "2026-12-05T23:59:59+05:30";
+/** Personal details are deleted this long after the board closes. */
+const KEEP_SECONDS = 60 * 60 * 24 * 30;
+// A saved run can be continued days later.
+const RUN_TTL = 60 * 60 * 24 * 30;
+
+// Preview and local runs get their own keys, so testing never lands on the live board.
+const prefix = `gik:${process.env.VERCEL_ENV ?? "development"}`;
+const SCORES = `${prefix}:scores`; // sorted set: Google account id -> rank key (score, then who got there first)
+const PLAYERS = `${prefix}:players`; // hash: account id -> Entry as JSON, and rec:<account id> -> the best run's recording
+const KEYS = `${prefix}:keys`; // hash: the random code a device got when it posted -> account id
+const BANNED = `${prefix}:banned`; // set of account ids removed by organisers
+const CLOSES = `${prefix}:closes`; // the organisers' closing time, if they set one
+const runKey = (id: string) => `${prefix}:run:${id}`;
+// Kept in PLAYERS so it is written with the entry in one command and expires with it.
+const recField = (player: string) => `rec:${player}`;
+
+export type Entry = {
+  name: string; // what the public board shows
+  email: string;
+  account: string; // the name on the Google account
+  score: number;
+  time: number;
+  deaths: number;
+  gems: number;
+  chips: number;
+  stomps: number;
+  elapsed: number; // seconds between the run starting and being posted, by the server's clock
+  at: string;
+  seed: number | null; // the seed the server issued for the run; null for runs registered before seeds existed
+  recording: "stored" | "none" | "bad"; // whether the run's recording was posted and well formed
+};
+export type Row = Pick<Entry, "name" | "score" | "time" | "deaths">;
+
+async function redis<T = unknown>(...command: (string | number)[]): Promise<T> {
+  const res = await fetch(url!, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(command),
+    cache: "no-store",
+  });
+  const body = (await res.json()) as { result?: T; error?: string };
+  if (!res.ok || body.error) throw new Error(`Redis: ${body.error ?? res.status}`);
+  return body.result as T;
+}
+
+// Rate limits count by address. Only a hash of it is used, in keys that expire within a day.
+const address = (request: Request) =>
+  createHash("sha256")
+    .update(request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local")
+    .digest("base64url")
+    .slice(0, 16);
+
+// Callers already over their limit are turned away without costing a database command.
+const blocked = new Set<string>();
+
+async function count(key: string, limit: number, ttl: number) {
+  if (blocked.has(key)) return false;
+  const used = await redis<number>("INCR", key);
+  if (used === 1) await redis("EXPIRE", key, ttl);
+  if (used >= limit) {
+    if (blocked.size > 5000) blocked.clear();
+    blocked.add(key);
+  }
+  return used <= limit;
+}
+
+/** Limits per address, by the minute and by the day, so one source can't use up the database's allowance.
+    Generous, because a whole venue or campus can share one address. */
+export async function allow(request: Request, action: string, perMinute: number, perDay = perMinute * 25) {
+  const key = `${prefix}:rate:${action}:${address(request)}`;
+  return (
+    (await count(`${key}:${Math.floor(Date.now() / 60_000)}`, perMinute, 120)) &&
+    (await count(`${key}:day:${Math.floor(Date.now() / 86_400_000)}`, perDay, 90_000))
+  );
+}
+
+// Remembered briefly: it is read on most requests and rarely changes.
+let closing: { time: number; until: number } | undefined;
+
+export async function closesAt() {
+  if (closing && closing.until > Date.now()) return closing.time;
+  const set = await redis<string | null>("GET", CLOSES);
+  const parsed = Date.parse(set ?? process.env.LEADERBOARD_CLOSES_AT ?? DEFAULT_CLOSES_AT);
+  const time = Number.isNaN(parsed) ? Date.parse(DEFAULT_CLOSES_AT) : parsed;
+  closing = { time, until: Date.now() + 15_000 };
+  return time;
+}
+
+export const isOpen = async () => Date.now() <= (await closesAt());
+
+/** Sets the closing time (an ISO date), or goes back to the default when given null. */
+export async function setClosesAt(iso: string | null) {
+  if (iso === null) await redis("DEL", CLOSES);
+  else await redis("SET", CLOSES, iso);
+  closing = undefined;
+  await expireData();
+}
+
+async function expireData() {
+  const at = Math.floor((await closesAt()) / 1000) + KEEP_SECONDS;
+  // A closing time far in the past must not wipe the board the moment it is saved.
+  if (at * 1000 <= Date.now()) return;
+  await Promise.all([SCORES, PLAYERS, KEYS, BANNED].map((key) => redis("EXPIREAT", key, at)));
+}
+
+/** A run is registered when it starts, so a score can be checked against how long ago that was. It also gets the
+    seed for its randomness, so a recording only replays correctly for the run it was made in. */
+export async function startRun() {
+  const id = crypto.randomUUID();
+  const seed = randomInt(2 ** 32);
+  await redis("SET", runKey(id), `${Date.now()}:${seed}`, "EX", RUN_TTL);
+  return { id, seed };
+}
+
+/** When the run started and its seed. Runs registered before seeds existed stored only the time. */
+export async function runInfo(id: string) {
+  const raw = await redis<string | null>("GET", runKey(id));
+  if (raw === null) return null;
+  const [at, seed] = String(raw).split(":");
+  return { raw: String(raw), startedAt: Number(at), seed: seed === undefined ? null : Number(seed) };
+}
+
+/** Uses a run up. Only the first caller gets true, so one run can't be submitted twice. */
+export async function claimRun(id: string) {
+  return (await redis<number>("DEL", runKey(id))) === 1;
+}
+
+/** Hands a claimed run back when saving the score failed, so the player can try again. */
+export async function restoreRun(id: string, raw: string) {
+  await redis("SET", runKey(id), raw, "EX", RUN_TTL, "NX");
+}
+
+// Higher score first; on a tie, whoever got there first. Fits well inside a double's exact integers.
+const SLOT = 10_000_000;
+const EPOCH = Date.parse("2026-11-01T00:00:00+05:30");
+const rankKey = (score: number) => score * SLOT + (SLOT - 1 - Math.min(SLOT - 1, Math.max(0, Math.floor((Date.now() - EPOCH) / 1000))));
+
+export const isBanned = async (player: string) => (await redis<number>("SISMEMBER", BANNED, player)) === 1;
+
+// Entries posted before recordings were added also stored the IP address and browser; they are dropped when read, and from
+// the database the next time the entry is written.
+function parseEntry(raw: string) {
+  const { ip, agent, ...entry } = JSON.parse(raw) as Entry & { ip?: string; agent?: string };
+  void ip;
+  void agent;
+  return entry as Entry;
+}
+
+async function entryOf(player: string) {
+  const raw = await redis<string | null>("HGET", PLAYERS, player);
+  return raw ? parseEntry(raw) : null;
+}
+
+/** Keeps each account's best run and its recording (packed, or "" without one); a later, lower run only updates
+    the name. Returns where the account stands, and a new code that lets this device ask again without signing in. */
+export async function submit(player: string, entry: Entry, recording: string) {
+  const previous = await entryOf(player);
+  const improved = (await redis<number>("ZADD", SCORES, "GT", "CH", rankKey(entry.score), player)) === 1;
+  if (!improved && previous) await redis("HSET", PLAYERS, player, JSON.stringify({ ...previous, name: entry.name }));
+  else await redis("HSET", PLAYERS, player, JSON.stringify(entry), recField(player), recording);
+  const key = randomBytes(16).toString("base64url");
+  await redis("HSET", KEYS, key, player);
+  await expireData();
+  return { you: (await standing(player))!, key };
+}
+
+/** The account's best run and rank, and the points it needs to pass the player above (null at the top). */
+async function standing(player: string) {
+  const [entry, rank] = await Promise.all([entryOf(player), redis<number | null>("ZREVRANK", SCORES, player)]);
+  if (!entry || rank === null) return null;
+  const [above] = rank ? await redis<string[]>("ZRANGE", SCORES, rank - 1, rank - 1, "REV") : [];
+  // Equal points keep whoever got there first ahead, so passing takes one point more than theirs.
+  const toPass = above ? Math.floor(Number(await redis("ZSCORE", SCORES, above)) / SLOT) - entry.score + 1 : null;
+  return { name: entry.name, best: entry.score, time: entry.time, gems: entry.gems, rank: rank + 1, toPass };
+}
+
+export async function standingFor(key: string) {
+  const player = await redis<string | null>("HGET", KEYS, key);
+  return player ? standing(player) : null;
+}
+
+export const playerCount = () => redis<number>("ZCARD", SCORES);
+
+async function ranked(count: number) {
+  const ids = await redis<string[]>("ZRANGE", SCORES, 0, count - 1, "REV");
+  if (!ids.length) return [];
+  const entries = await redis<(string | null)[]>("HMGET", PLAYERS, ...ids);
+  return ids.flatMap((id, i) => (entries[i] ? [{ id, ...parseEntry(entries[i]) }] : []));
+}
+
+export const top = async (count = 20): Promise<Row[]> => (await ranked(count)).map(({ name, score, time, deaths }) => ({ name, score, time, deaths }));
+
+/** Everything organisers need to check a winner. Personal details: only ever send this behind the organiser key. */
+export async function organiserList() {
+  return (await ranked(100)).map((entry, i) => ({ rank: i + 1, ...entry }));
+}
+
+/** The top 10 with their recordings, for organisers to replay. Personal details: only behind the organiser key. */
+export async function replays() {
+  const players = await ranked(10);
+  if (!players.length) return [];
+  const recs = await redis<(string | null)[]>("HMGET", PLAYERS, ...players.map((p) => recField(p.id)));
+  return players.map(({ id, name, score, time, deaths, gems, chips, stomps, seed, recording }, i) => {
+    const rec: Recording | null = unpackRecording(recs[i]);
+    return { rank: i + 1, id, name, score, time, deaths, gems, chips, stomps, seed: seed ?? null, recording: recording ?? "none", rec };
+  });
+}
+
+/** Removes an entry and stops that account posting again. */
+export async function disqualify(id: string) {
+  if (!(await entryOf(id))) return false;
+  await redis("SADD", BANNED, id);
+  await Promise.all([redis("ZREM", SCORES, id), redis("HDEL", PLAYERS, id, recField(id))]);
+  await expireData();
+  return true;
+}

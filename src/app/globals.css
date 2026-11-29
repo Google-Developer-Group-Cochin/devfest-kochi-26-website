@@ -102,6 +102,24 @@ html.lenis, html.lenis body { height: auto; }
   to { transform: translateX(-100%); }
 }
 
+/* The 404 ferry breaks up for a moment every few seconds: split colours and torn slices, as in the game's title. */
+@utility ferry-glitch {
+  animation: ferry-glitch 2.8s steps(1) 0.8s infinite;
+}
+@keyframes ferry-glitch {
+  0%, 36%, 100% { transform: none; clip-path: none; filter: none; }
+  4% { transform: translateX(-10px); clip-path: inset(-10% -20% 55% -20%); filter: drop-shadow(12px 0 0 #ea4335) drop-shadow(-12px 0 0 #4285f4); }
+  8% { transform: translateX(14px) skewX(-10deg); clip-path: inset(45% -20% -10% -20%); filter: drop-shadow(-10px 0 0 #34a853) drop-shadow(10px 0 0 #fbbc04); }
+  12% { transform: none; clip-path: none; filter: drop-shadow(-7px 0 0 #ea4335) drop-shadow(7px 0 0 #4285f4); }
+  18% { transform: translateX(-6px) scaleY(1.08); clip-path: inset(22% -20% 38% -20%); filter: hue-rotate(140deg) saturate(2); }
+  22% { transform: translateX(4px); clip-path: none; filter: drop-shadow(6px 0 0 #fbbc04); }
+  28% { transform: translateX(9px); clip-path: inset(8% -20% 14% -20%); filter: invert(1) hue-rotate(180deg); }
+  32% { transform: translateX(-3px); clip-path: none; filter: drop-shadow(-4px 0 0 #4285f4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ferry-glitch { animation: none; filter: drop-shadow(-4px 0 0 #ea4335) drop-shadow(4px 0 0 #4285f4); }
+}
+
 /* Backwater for the 404: a darker back wave and a pale front wave drifting against each other, inked like the art. */
 @utility wave-back {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48'%3E%3Cpath d='M0 14Q15 4 30 14T60 14T90 14T120 14V48H0Z' fill='%2357caff'/%3E%3Cpath d='M0 14Q15 4 30 14T60 14T90 14T120 14' fill='none' stroke='%231e1e1e' stroke-width='2.5'/%3E%3C/svg%3E") repeat-x 0 0 / 120px 48px;

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import GameEgg from "@/components/GameEgg";
+import GameEgg, { FerrySign } from "@/components/GameEgg";
 import { Brace, GdgLogo } from "@/components/shapes";
 import { event } from "@/content/site";
 
@@ -25,10 +25,12 @@ export default function NotFound() {
           <span className="sr-only">: page not found</span>
         </h1>
 
-        <p className="mt-4 flex items-stretch overflow-hidden rounded-full ink-border bg-white text-[clamp(1rem,2.6vw,1.5rem)]">
-          <span className="px-5 py-1.5 sm:px-7">This page missed the ferry</span>
+        <FerrySign className="mt-4 flex items-stretch overflow-hidden rounded-full ink-border bg-white text-[clamp(1rem,2.6vw,1.5rem)]">
+          <span className="px-5 py-1.5 sm:px-7">
+            This page missed the <span className="ferry-glitch inline-block">ferry</span>
+          </span>
           <span className="border-l-2 border-ink bg-(--track) px-5 py-1.5 sm:px-7">Kochi</span>
-        </p>
+        </FerrySign>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
           <Link

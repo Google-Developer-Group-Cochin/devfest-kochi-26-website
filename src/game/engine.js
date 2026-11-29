@@ -817,12 +817,13 @@ function drawPoster(info,size){const story=size==='story',W=1080,H=story?1920:13
   T(far?'YOUR TURN!':'CAN YOU BEAT ME?',540,by+30,112,'#fff',{rot:-.035,drop:10});
   const cta=story?1752:1247;
   x.fillStyle=INK;x.fillRect(150,cta-40,780,88);x.fillStyle=YEL;x.fillRect(150,cta-50,780,88);
-  T('devfestkochi.in/game',540,cta+10,64,INK,{edge:0,max:740});
+  // The game is an easter egg: the poster and caption say where to look, never the way in.
+  T('HIDDEN ON devfestkochi.in',540,cta+10,64,INK,{edge:0,max:740});
   T('DEVFEST KOCHI · 6 DEC   #DevFestKochi',540,story?1862:1328,48,'#fff',{edge:0});
   return c;}
 const captionFor=i=>(i.chaya?`I saved the keynote in Glitch in Kochi (Chaya mode) in ${fmt(i.time)}. Can you beat me?`
   :i.rank>SHOWN?`Beat my score on Glitch in Kochi: ${scoreText(i.score)}.`
-  :`${i.rank?`I'm #${i.rank} on Glitch in Kochi with`:'I scored'} ${scoreText(i.score)}${i.rank?'':' on Glitch in Kochi'}. Can you beat me?`)+' devfestkochi.in/game #DevFestKochi';
+  :`${i.rank?`I'm #${i.rank} on Glitch in Kochi with`:'I scored'} ${scoreText(i.score)}${i.rank?'':' on Glitch in Kochi'}. Can you beat me?`)+" It's hidden on devfestkochi.in. Find it! #DevFestKochi";
 /* Both sizes are made as soon as the numbers are known: the share sheet only opens straight from a tap, with no
    time to draw first. The player sees the picture and its words on the share screen before anything is sent. */
 const makeChallenge=info=>{const make=size=>new Promise(ok=>drawPoster(info,size).toBlob(b=>ok(b&&{file:new File([b],`glitch-in-kochi-${size}.png`,{type:'image/png'}),url:URL.createObjectURL(b)}),'image/png'));

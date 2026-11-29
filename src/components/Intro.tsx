@@ -1,9 +1,8 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useRef, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { event, film, road } from "@/content/site";
-import { attempt } from "./eggs";
 import { KochiArt } from "./KochiArt";
 
 const frames = [
@@ -72,13 +71,6 @@ function Memory({ src, alt, caption, tilt }: { src: string; alt: string; caption
 }
 
 export default function Intro() {
-  // Easter egg: the year dots, tapped in the right order, open a coupon. Only the last four taps count.
-  const taps = useRef<string[]>([]);
-  const tapYear = (title: string) => {
-    taps.current = [...taps.current, title.replace(/\D/g, "")].slice(-4);
-    if (taps.current.length === 4) attempt("timeline", taps.current.join(" "));
-  };
-
   return (
     <section aria-labelledby="intro-title" className="overflow-x-clip pt-12 pb-28">
       <FilmRoll />
@@ -99,11 +91,8 @@ export default function Intro() {
               return (
                 <li key={r.title} className="group relative grid grid-cols-[2.5rem_1fr] gap-4 pb-8 last:pb-0">
                   {!last && <span aria-hidden className="absolute top-10 bottom-0 left-[1.2rem] w-0.5 bg-ink" />}
-                  <motion.button
-                    type="button"
-                    aria-label={r.title}
-                    onClick={() => tapYear(r.title)}
-                    whileTap={{ scale: 0.8 }}
+                  <span
+                    aria-hidden
                     className={`ink-border relative size-10 rounded-full transition-[background-color,scale] duration-500 group-hover:scale-110 ${last ? "bg-(--track)" : "bg-pastel-green"}`}
                   />
                   <div className="pt-1.5">

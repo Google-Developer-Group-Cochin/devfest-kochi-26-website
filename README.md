@@ -2,7 +2,7 @@
 
 Website for DevFest Kochi 2026, run by GDG Cochin. It has the event details, speakers, agenda, tracks, a look back at past editions, an attendee badge maker and the FAQ.
 
-Built with Next.js 16, React 19, TypeScript and Tailwind CSS 4. Motion and Lenis handle animation and smooth scrolling, and the stickers in the hero use React Three Fiber. The site is exported as plain static files, so there's no server or database behind it.
+Built with Next.js 16, React 19, TypeScript and Tailwind CSS 4. Motion and Lenis handle animation and smooth scrolling, and the stickers in the hero use React Three Fiber. The pages are prerendered; the only server code is the game leaderboard's API routes, which store scores in Upstash Redis.
 
 ## Running it locally
 
@@ -18,8 +18,9 @@ Then open http://localhost:3000.
 Other commands:
 
 - `npm run lint` checks the code with ESLint.
-- `npm run build` builds the static site into `out/`. The build downloads the Malayalam font from Google Fonts, so it needs internet access.
-- `npx serve out` serves that build locally so you can check it before deploying. Don't use `npm run start` for this, since the site is a static export.
+- `npm test` checks that recorded game runs replay exactly, and that edited ones don't (Node.js 22 or later).
+- `npm run build` builds the site. The build downloads the Malayalam font from Google Fonts, so it needs internet access.
+- `npm run start` serves that build locally so you can check it before deploying.
 
 ## Where things are
 
@@ -38,11 +39,53 @@ You can also edit the JSON by hand and open a pull request.
 
 Please confirm dates, ticket links, the agenda and speaker details with the organising team before publishing them.
 
-`src/content/eggs.json` is generated, so leave it alone. It changes only when the organisers update the easter egg coupons.
+## Glitch in Kochi
+
+On the 404 page, tapping the ferry opens Glitch in Kochi, a pixel platformer. It's its own page, `/game`, and the 404 page opens it in a frame. The code is in `src/game/`: `engine.js` is the game itself (canvas drawing, physics, levels, saves, replays), `GameScreen.tsx` mounts it, and `game.css` styles its menus. React only renders the game's elements once; the engine runs everything after that.
+
+- Only finished **Monsoon** (hard) runs score points. Chaya mode has checkpoints and is unranked.
+- In Monsoon, dying restarts the stop: its monsters come back, and whatever you picked up there (including its Launch Key) is lost. Quitting and continuing restarts the stop too, and counts as a death.
+- A finished run is posted by **Sign in with Google**, with no other step: it appears under the account's first name (a name box only shows if that name can't be used). Each account has one entry, its best run, and gets a pass with a code. What's stored is described on `/privacy`; keep that page in step with the code.
+- The board closes **5 December 2026, 11:59 PM IST** unless organisers change it. The top 10 get a surprise gift.
+- The game's text uses the fan-made font "Pokemon Fire Red" by KaelinT (CC BY-SA 3.0, `src/app/fonts/pokemon-fire-red.LICENSE.txt`). Canvas labels are 16px so each font pixel lands on one game pixel.
+- The score formula is in `src/game/score.mjs`, used by both the game and the server. If you change the levels, update the limits there too.
+- Each Monsoon run gets a random seed from the server when it starts, and the game records the buttons pressed at each step of the game (120 a second), across saves and continues. The recording is posted with the score, and the server keeps the one for each account's best run. The server only checks its size and shape; organisers replay it (below). A score is never refused because of its recording.
+- The game plays out the same on every browser, so a recording always replays the same way. Anything that changes gameplay must stay that way: use `dsin`/`dcos` and `grand()` in `src/game/engine.js`, not `Math.sin`, `Math.cos`, `Math.hypot`, `Math.atan2` or `Math.random` (those are fine for looks, like particles). If you change the levels or physics, recordings made before the change stop matching; change `GAME` in the game too, so the organiser page says why.
+- The server is `src/app/api/` and `src/lib/`.
+
+### For organisers
+
+Open `/organisers` and enter the organiser key. You can see the top 100 with their names, emails and pass codes, change the closing time, and remove an entry (which also blocks that account).
+
+**Before giving out gifts**, check the top 10. The server works out each score, accepts each run once and rejects impossible numbers, but the game runs in the player's browser, so the numbers it posts could be made up. To catch that:
+
+- **Check top 10** (or **Check** on one entry) replays each run's recording in your browser, without drawing it, and compares the result with the posted time, deaths, chips, gems, stomps and score. It takes a second or two per run.
+  - **✓ replay matches**: the posted score is what playing the game with those button presses produces.
+  - **✗ replay doesn't match**: the list of differences says what's wrong. Edited totals, an edited save, an edited recording or a recording from a different run all end up here.
+  - **✗ can't check**: no recording (someone playing an old copy of the game, or a run started before recordings were added), a damaged recording, or a run registered before seeds existed. That isn't proof of cheating, but nothing backs the score up either.
+- **Watch** plays the run in the game, as it happened, at 1x, 4x or 8x, and shows the same verdict at the end.
+
+Removing an entry is always your decision; nothing is removed automatically. What a match can't tell you: a recording made by a bot, or by someone playing in slow motion with a tool and stitching together the best attempts, replays just as well as a person's. Watch the top runs for play that looks inhumanly precise. The flags (very fast, perfect run, no recording) are also reasons to look twice, not proof. One person with several Google accounts can still enter more than once, so if in doubt, ask a winner to play a stop in front of you.
+
+**At the desk**, type the code from the winner's pass, then ask them to open My pass (title screen of the game) and sign in with the Google account listed. A screenshot of a pass can be copied; signing in can't.
+
+Names, emails and run recordings are deleted automatically 30 days after the board closes, along with the board itself. Copy anything you need from the page before then. IP addresses and device details are not stored (entries posted before this change had them; they are no longer shown, are dropped if that player posts again, and are deleted with the board in any case). Rate limits count requests per address using a hash of it, in keys that expire within a day.
 
 ## Deploying
 
-Any static host works. On Vercel, import the repository and keep the defaults: install with `npm ci`, build with `npm run build`, and the output folder is `out`. No environment variables are needed. The site expects to live at the root of its domain.
+Deploy on Vercel with the Next.js preset and its default build settings. If the project was set up with the output folder `out`, remove that override.
+
+For the leaderboard:
+
+1. **Database:** add **Upstash for Redis** from the project's Storage tab and connect it. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+2. **Google sign-in:** in the [Google Cloud console](https://console.cloud.google.com/auth/clients), set up the consent screen (external, then **publish** it, or only test users can sign in) and create an OAuth client of type *Web application*. Add every address the site runs on under *Authorised JavaScript origins*, such as `https://devfestkochi.in`, plus `http://localhost` and `http://localhost:3000` for local testing. Set the client id as `GOOGLE_CLIENT_ID`.
+3. **Organisers:** set `ORGANISER_KEY` to a long random password.
+4. Redeploy.
+5. **Keep the database up:** in the Vercel firewall, rate limit `/api/` (300 requests a minute per IP is plenty). In Upstash, use pay-as-you-go with a budget limit rather than the free tier's monthly cap, and turn on usage alerts.
+
+Without these the site and game still work, and the leaderboard shows as offline. Preview deployments keep separate scores, and Google sign-in only works on them if their address is listed. Google blocks sign-in inside some apps' built-in browsers (Instagram, for one); players there need to open the site in Chrome or Safari.
+
+The site expects to live at the root of its domain.
 
 ## Credits
 

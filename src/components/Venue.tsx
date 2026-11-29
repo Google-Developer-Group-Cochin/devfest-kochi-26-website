@@ -1,6 +1,6 @@
 import { event } from "@/content/site";
 import DateText from "./DateText";
-import NetEgg from "./NetEgg";
+import { KochiArt } from "./KochiArt";
 import { TabCard } from "./shapes";
 
 export default function Venue() {
@@ -37,7 +37,9 @@ export default function Venue() {
               Open in Google Maps
             </a>
           </div>
-          <NetEgg className="mx-auto w-full max-w-[17rem] sm:max-w-md" />
+          <div className="mx-auto w-full max-w-[17rem] sm:max-w-md">
+            <KochiArt id="cheenavala" className="h-auto w-full" />
+          </div>
         </div>
       </TabCard>
     </section>

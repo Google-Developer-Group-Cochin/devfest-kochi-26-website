@@ -17,8 +17,8 @@ export default function NotFound() {
         DevFest Kochi
       </Link>
 
-      <div className="my-auto flex flex-col items-center py-16 text-center">
-        <h1 className="flex items-center gap-[0.04em] text-[clamp(5rem,22vw,13rem)] leading-[0.9] font-bold tracking-[-0.045em]">
+      <div className="my-auto flex flex-col items-center py-[clamp(0.5rem,2.5vh,4rem)] text-center">
+        <h1 className="flex items-center gap-[0.04em] text-[clamp(4.5rem,min(22vw,24vh),13rem)] leading-[0.9] font-bold tracking-[-0.045em]">
           <Brace side="left" className="h-[1.1em] w-auto text-(--track)" />
           <span className="px-[0.04em] pb-[0.08em]">404</span>
           <Brace side="right" className="h-[1.1em] w-auto text-(--track)" />
@@ -32,7 +32,7 @@ export default function NotFound() {
           <span className="border-l-2 border-ink bg-(--track) px-5 py-1.5 sm:px-7">Kochi</span>
         </FerrySign>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
+        <div className="mt-[clamp(1rem,3.5vh,2rem)] flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
           <Link
             href="/"
             className="group ink-border inline-flex items-center gap-3 rounded-full bg-ink py-3.5 pr-3.5 pl-7 text-lg font-bold text-paper transition-transform hover:-rotate-2 active:scale-95 sm:text-xl"
@@ -50,13 +50,15 @@ export default function NotFound() {
         </div>
       </div>
 
-      {/* The ferry rides between the two waves, so its hull sits in the water. */}
-      <div className="relative h-[clamp(6.5rem,14vw,9.5rem)] w-[calc(100%+2rem)] shrink-0">
-        <div aria-hidden className="wave-back absolute inset-x-0 bottom-0 h-12" />
-        <div className="sail absolute bottom-4 left-0 h-[clamp(4.5rem,10vw,7rem)] hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]">
-          <GameEgg />
+      {/* The ferry rides between the two waves, so its hull sits in the water. --rise is how deep the water is. */}
+      <div className="relative h-[calc(clamp(6.5rem,14vw,9.5rem)+var(--rise))] w-[calc(100%+2rem)] shrink-0 [--rise:clamp(2.5rem,11vh,7rem)]">
+        <div aria-hidden className="wave-back absolute inset-x-0 bottom-0 h-[calc(3rem+var(--rise))]" />
+        <div className="sail absolute bottom-[calc(0.85rem+var(--rise))] left-0 h-[clamp(4.5rem,10vw,7rem)] hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]">
+          <div className="ferry-fly h-full">
+            <GameEgg />
+          </div>
         </div>
-        <div aria-hidden className="wave-front pointer-events-none absolute inset-x-0 bottom-0 h-[30px]" />
+        <div aria-hidden className="wave-front pointer-events-none absolute inset-x-0 bottom-0 h-[calc(30px+var(--rise))]" />
       </div>
     </main>
   );

@@ -925,8 +925,10 @@ function keepPending(score){const p={run:G.run,time:G.time,deaths:G.deaths,chips
   const old=store.get('gik_pending',null);if(p.run&&(!old||p.score>=old.score))store.set('gik_pending',p);return p;}
 const dropPending=p=>{if(store.get('gik_pending',null)?.run===p.run)store.del('gik_pending');};
 
-// The board and this device's place as last seen: shown at once when the board opens again, and asked for anew when old.
-let boardCache=null,mineCache=null;
+// The board and this device's place as last seen, kept on the device: shown at once whenever the board opens, even on a
+// new visit, while a newer copy is fetched.
+let boardCache=store.get('gik_board',null),mineCache=store.get('gik_mine',null);
+function keep(board,mine){if(board!==undefined){boardCache=board;store.set('gik_board',board);}if(mine!==undefined){mineCache=mine;store.set('gik_mine',mine);}}
 // The server's rule for board names (api/leaderboard): letters, marks, digits and a little punctuation, 24 at most.
 const boardName=s=>Array.from(String(s||'').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\u200C\u200D ._'-]/gu,'').replace(/\s+/g,' ').trim()).slice(0,24).join('').trim();
 /* A finished run is posted by signing in with Google, nothing more: it goes on the board under the account's first
@@ -943,7 +945,7 @@ async function claim(p){const box=$('claim'),heading=t=>{$('claimHead').textCont
   const post=async name=>{if(posting)return;posting=true;btn.disabled=true;gbtn.hidden=true;msg.textContent='Posting…';
     try{const r=await api('/api/leaderboard',{credential:cred,run:p.run,name,time:p.time,deaths:p.deaths,chips:p.chips,gems:p.gems,stomps:p.stomps,rec:p.rec||null});
       dropPending(p);store.set('gik_key',r.key);// The shared cache may not have this score yet: keep the answer for as long as it can lag behind.
-      boardCache={top:r.top,players:r.players,until:Date.now()+90000};mineCache={you:r.you,until:Date.now()+30000};input.blur();
+      keep({top:r.top,players:r.players,until:Date.now()+90000},{you:r.you,until:Date.now()+30000});input.blur();
       if(!screen.isConnected)return;
       // The rank is the account's best run's, which may not be this one: say so, and put that run on the poster.
       const older=r.you.best>r.score;
@@ -976,10 +978,10 @@ function showUnposted(){const p=store.get('gik_pending',null);if(!p)return;state
 
 /* The top 20, and below them the device's own place if it has posted: asked for with the code it got then. */
 async function getBoard(){if(boardCache&&boardCache.until>Date.now())return boardCache;
-  const{top,players}=await api('/api/leaderboard');return boardCache={top,players,until:Date.now()+30000};}
+  const{top,players}=await api('/api/leaderboard');keep({top,players,until:Date.now()+30000});return boardCache;}
 async function getMine(key){if(mineCache&&mineCache.until>Date.now())return mineCache.you;
-  try{const{you}=await api('/api/standing',{key});mineCache={you,until:Date.now()+30000};return you;}
-  catch(e){if(e.status!==404)return mineCache?.you||null;store.del('gik_key');mineCache=null;return null;}}
+  try{const{you}=await api('/api/standing',{key});keep(undefined,{you,until:Date.now()+30000});return you;}
+  catch(e){if(e.status!==404)return mineCache?.you||null;store.del('gik_key');keep(undefined,null);return null;}}
 function drawBoard({top,players},keepScroll){const list=$('boardList'),box=$('boardScroll'),at=keepScroll?box.scrollTop:0;list.textContent='';
   $('boardMsg').textContent=top.length?prizeLine():'No scores yet. Finish a Monsoon run to be first.';
   $('boardTag').textContent='MONSOON MODE'+(players?` · ${players} PLAYER${players===1?'':'S'}`:'');
@@ -1016,7 +1018,8 @@ function exitGame(){if(mode==='monsoon')save();parent.postMessage({type:'gik:clo
 // Escape backs out of menus.
 function escapeMenu(){if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
   else if(embedded&&(state==='title'||state==='end'))exitGame();else return false;return true;}
-if(!RPMODE)loadConfig();
+// The board is fetched ahead too (it is cached at the edge), so even a first look rarely waits.
+if(!RPMODE){loadConfig();getBoard().catch(()=>{});}
 addEventListener('pagehide',()=>{if(mode==='monsoon')save();});
 
 /* ---------------- LOOP ---------------- */

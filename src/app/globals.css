@@ -109,7 +109,6 @@ html.lenis, html.lenis body { height: auto; }
 }
 .sail:hover,
 .sail:hover .ferry-fly,
-.sail:hover .ferry-glitch,
 .sail:focus-within,
 .sail:focus-within .ferry-fly {
   animation-play-state: paused;
@@ -136,7 +135,7 @@ html.lenis, html.lenis body { height: auto; }
   .ferry-fly { animation: none; }
 }
 
-/* The 404 ferry breaks up for a moment every few seconds: split colours and torn slices, as in the game's title. */
+/* The word "ferry" on the 404 sign breaks up for a moment every few seconds: split colours and torn slices, as in the game's title. */
 @utility ferry-glitch {
   animation: ferry-glitch 2.8s steps(1) 0.8s infinite;
 }

@@ -54,7 +54,9 @@ export default function NotFound() {
       <div className="relative h-[clamp(6.5rem,14vw,9.5rem)] w-[calc(100%+2rem)] shrink-0">
         <div aria-hidden className="wave-back absolute inset-x-0 bottom-0 h-12" />
         <div className="sail absolute bottom-4 left-0 h-[clamp(4.5rem,10vw,7rem)] hover:[animation-play-state:paused] focus-within:[animation-play-state:paused]">
-          <GameEgg />
+          <div className="ferry-fly h-full">
+            <GameEgg />
+          </div>
         </div>
         <div aria-hidden className="wave-front pointer-events-none absolute inset-x-0 bottom-0 h-[30px]" />
       </div>

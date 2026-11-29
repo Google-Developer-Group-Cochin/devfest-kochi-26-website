@@ -155,11 +155,11 @@ html.lenis, html.lenis body { height: auto; }
 
 /* Backwater for the 404: a darker back wave and a pale front wave drifting against each other, inked like the art. */
 @utility wave-back {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48'%3E%3Cpath d='M0 14Q15 4 30 14T60 14T90 14T120 14V48H0Z' fill='%2357caff'/%3E%3Cpath d='M0 14Q15 4 30 14T60 14T90 14T120 14' fill='none' stroke='%231e1e1e' stroke-width='2.5'/%3E%3C/svg%3E") repeat-x 0 0 / 120px 48px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48'%3E%3Cpath d='M0 14Q15 4 30 14T60 14T90 14T120 14V48H0Z' fill='%2357caff'/%3E%3Cpath d='M0 14Q15 4 30 14T60 14T90 14T120 14' fill='none' stroke='%231e1e1e' stroke-width='2.5'/%3E%3C/svg%3E") repeat-x 0 0 / 120px 48px, linear-gradient(#57caff, #57caff) repeat-x 0 47px / 100% calc(100% - 47px);
   animation: wave 9s linear infinite;
 }
 @utility wave-front {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='30'%3E%3Cpath d='M0 9Q20 1 40 9T80 9T120 9T160 9V30H0Z' fill='%23c3ecf6'/%3E%3Cpath d='M0 9Q20 1 40 9T80 9T120 9T160 9' fill='none' stroke='%231e1e1e' stroke-width='2.5'/%3E%3C/svg%3E") repeat-x 0 0 / 160px 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='30'%3E%3Cpath d='M0 9Q20 1 40 9T80 9T120 9T160 9V30H0Z' fill='%23c3ecf6'/%3E%3Cpath d='M0 9Q20 1 40 9T80 9T120 9T160 9' fill='none' stroke='%231e1e1e' stroke-width='2.5'/%3E%3C/svg%3E") repeat-x 0 0 / 160px 30px, linear-gradient(#c3ecf6, #c3ecf6) repeat-x 0 29px / 100% calc(100% - 29px);
   animation: wave 12s linear infinite reverse;
 }
 @keyframes wave {

@@ -2,7 +2,7 @@
 
 import { useLenis } from "lenis/react";
 import { useEffect, useRef, useState } from "react";
-import { KochiArt } from "./KochiArt";
+import FerryArt from "./FerryArt";
 
 /** A second way aboard: the 404 page's own words about the ferry. */
 export function FerrySign({ className, children }: { className: string; children: React.ReactNode }) {
@@ -49,7 +49,7 @@ export default function GameEgg() {
   return (
     <>
       <button type="button" aria-label="Board the ferry" onClick={() => setPlaying(true)} className="block h-full cursor-pointer transition-transform active:scale-95">
-        <KochiArt id="ferry" crop={[0, 0, 1, 0.9]} className="h-full w-auto" />
+        <FerryArt className="h-full w-auto" />
       </button>
 
       {/* Unmounted when closed, so the game's loop and music stop. */}

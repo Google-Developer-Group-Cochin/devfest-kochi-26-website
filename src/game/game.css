@@ -183,7 +183,11 @@ body.replay #touch,body.replay #pauseBtn,body.replay #rotate{display:none!import
 .nb-rank .nb-score{color:var(--ink)}
 .nb-share{display:block;margin:0 0 calc(var(--u)*10);background:var(--yel);color:#140d1f;border:0;border-radius:calc(var(--u)*2);padding:calc(var(--u)*3) calc(var(--u)*22) calc(var(--u)*4);font-size:max(15px,calc(var(--u)*11));box-shadow:0 calc(var(--u)*2.5) 0 #a97a00}
 .nb-share:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.nb-share:disabled{opacity:.5;cursor:default}
+.nb-share:disabled,.nb-links button:disabled{opacity:.5;cursor:default}
+.nb-dare{margin:0 0 calc(var(--u)*5)}
+.nb-dare+.nb-share{margin-bottom:calc(var(--u)*5)}
+.nb-dare h3{margin:0 0 calc(var(--u)*2);font-size:max(15px,calc(var(--u)*9));font-weight:400}
+.nb-dare p{margin:0;font-size:max(11px,calc(var(--u)*5.6));line-height:1.4;color:var(--dim)}
 /* under the board: share and back on one line, to leave the list its height */
 .boardEnd{display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*14);margin-top:calc(var(--u)*5)}
 .boardEnd .links{margin:0}

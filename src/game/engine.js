@@ -278,15 +278,19 @@ function chenda(t,low,v=1){if(low){osc(150,t,.16,'sine',.22*v,-95,AU.music);nz(t
 const MEL=[[0,-1,2,-1,4,-1,2,4,5,-1,4,-1,2,-1,-1,-1],[4,-1,5,4,2,-1,0,-1,2,-1,4,-1,0,-1,-1,-1],[0,-1,2,-1,4,-1,6,5,4,-1,2,-1,4,-1,-1,-1],[5,-1,4,-1,2,-1,4,2,0,-1,-1,-1,0,-1,-1,-1]];
 const SCALE=[0,2,4,7,9,12,14];const ROOTS=[62,64,57,60,62,55];
 function startMusic(){let next=AU.ctx.currentTime+.1,i=0;const bpm=112,step=60/bpm/4;
-  setInterval(()=>{const a=AU.ctx;if(!a)return;while(next<a.currentTime+.15){sched(i,next);next+=step;i++;}},30);
-  function sched(i,t){if(!AU.on)return;const s=i%16,bar=Math.floor(i/16)%4;const boss=W&&W.arena&&W.arena.locked&&!W.boss.dead&&state==='play';
+  setInterval(()=>{const a=AU.ctx;if(!a)return;
+    if(next<a.currentTime-.1)next=a.currentTime+.05; // after a stall, carry on; don't play the missed beats at once
+    while(next<a.currentTime+.15){sched(i,next);next+=step;i++;}},30);
+  // Drums and tune together: on the title, the story and the game itself. Pause and finish screens are quiet.
+  function sched(i,t){if(!AU.on||!['play','title','intro','story'].includes(state))return;const s=i%16,bar=Math.floor(i/16)%4;const boss=W&&W.arena&&W.arena.locked&&!W.boss.dead&&state==='play';
     if([0,3,6,8,11,14].includes(s))chenda(t,true,boss?1.2:.9);else if(s%2)chenda(t,false,.8);
     if(boss&&s%4===2)chenda(t,true,.6);
-    if(state==='play'||state==='title'||state==='intro'||state==='story'){
-      const root=ROOTS[W?W.zi:0];const n=MEL[bar][s];if(n>=0)osc(440*Math.pow(2,(root+SCALE[n]+12-69)/12),t,.18,'triangle',.05,0,AU.music);
-      if(s%4===0)osc(440*Math.pow(2,(root-12+(bar===3?-2:0)-69)/12),t,.2,'square',.025,0,AU.music);}
+    const root=ROOTS[W?W.zi:0];const n=MEL[bar][s];if(n>=0)osc(440*Math.pow(2,(root+SCALE[n]+12-69)/12),t,.18,'triangle',.05,0,AU.music);
+    if(s%4===0)osc(440*Math.pow(2,(root-12+(bar===3?-2:0)-69)/12),t,.2,'square',.025,0,AU.music);
   }}
 function setSound(on){AU.on=on;store.set('gik_snd',on);if(AU.master)AU.master.gain.value=on?.55:0;$('sndBtn').textContent=on?'Sound: on':'Sound: off';}
+// Left in the background (another app, a locked phone), the game goes silent.
+document.addEventListener('visibilitychange',()=>{if(AU.ctx)document.hidden?AU.ctx.suspend():AU.ctx.resume();});
 
 /* ---------------- BACKGROUNDS ---------------- */
 function layer(w,h,fn,wrap=true){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');for(const d of wrap?[0,-w,w]:[0]){x.save();x.translate(d,0);fn(x,rng(w*7+h));x.restore();}return c;}
@@ -779,19 +783,22 @@ const SHOWN=20; // rows on the leaderboard
 function trimmed(c){const w=c.width,h=c.height;let x0=w,y0=h,x1=-1,y1=-1;const d=c.getContext('2d').getImageData(0,0,w||1,h||1).data;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
   if(x1<0)return c;const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,-x0,-y0);return o;}
-function drawPoster(info,size){const story=size==='story',W=1080,H=story?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;
+// GDG Kochi and DevFest Kochi, on the white strip along the bottom. A logo that fails to load is left out.
+let logoLoad=null;
+const loadLogos=()=>typeof Image==='undefined'?Promise.resolve([]):logoLoad||=Promise.all(['gdg-kochi','devfest-kochi'].map(n=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>{logoLoad=null;ok(null);};i.src=`/brand/${n}.svg`;})));
+function drawPoster(info,size,logos){const story=size==='story',W=1080,H=story?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');x.imageSmoothingEnabled=false;const INK='#170b26',YEL='#ffc20e',RED='#ea4335';
   // arcade lettering: drop shadow block, thick outline, fill; shrinks in whole font pixels to fit
   const T=(s,X,Y,px,fill,{shade=INK,edge=Math.max(8,px/9),drop=px/12,rot=0,max=1000}={})=>{x.save();x.translate(X,Y);x.rotate(rot);x.textAlign='center';x.lineJoin='miter';x.miterLimit=2;
     x.font=px+'px '+MONO;while(px>48&&x.measureText(s).width>max){px-=16;x.font=px+'px '+MONO;}
     if(edge){x.strokeStyle=x.fillStyle=shade;x.lineWidth=edge;for(let i=drop;i>0;i-=3){x.strokeText(s,0,i);x.fillText(s,0,i);}x.strokeStyle=INK;x.strokeText(s,0,0);}
     x.fillStyle=fill;x.fillText(s,0,0);x.restore();};
-  const cy=story?1040:700,bg=x.createRadialGradient(540,cy,60,540,cy,H*.75);bg.addColorStop(0,'#d9368b');bg.addColorStop(.4,'#6a1fa8');bg.addColorStop(1,'#1b0b3a');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  const cy=story?930:700,bg=x.createRadialGradient(540,cy,60,540,cy,H*.75);bg.addColorStop(0,'#d9368b');bg.addColorStop(.4,'#6a1fa8');bg.addColorStop(1,'#1b0b3a');x.fillStyle=bg;x.fillRect(0,0,W,H);
   x.save();x.translate(540,cy);x.fillStyle='rgba(255,255,255,.07)';for(let i=0;i<18;i++){x.rotate(Math.PI/9);x.beginPath();x.moveTo(0,0);x.lineTo(1700,-140);x.lineTo(1700,140);x.fill();}x.restore();
   let seed=7;const next=()=>(seed=(seed*16807)%2147483647)/2147483647;
   for(let i=0;i<110;i++){const z=8+Math.floor(next()*3)*6;x.fillStyle=GC[i%4];x.fillRect(Math.floor(next()*W/6)*6,Math.floor(next()*H/6)*6,z,z);}
 
-  const top=story?150:20;
+  const top=story?40:20;
   T('GLITCH IN KOCHI',540,top+92,112,'#fff',{shade:'#4285f4',drop:14});
   const gold=px=>{const g=x.createLinearGradient(0,-px*.6,0,0);g.addColorStop(0,'#fff3a6');g.addColorStop(.55,YEL);g.addColorStop(1,'#ff8a00');return g;};
   const far=info.rank>SHOWN;
@@ -799,35 +806,37 @@ function drawPoster(info,size){const story=size==='story',W=1080,H=story?1920:13
   else if(info.rank){T("I'M #"+info.rank,540,top+330,288,gold(288),{shade:RED,edge:34,drop:24});T('ON THE LEADERBOARD',540,top+412,64,'#fff');}
   else{T('I FINISHED!',540,top+300,192,gold(192),{shade:RED,edge:28,drop:20});T('KEYNOTE SAVED',540,top+400,64,'#fff');}
 
-  const floor=story?1262:848,a=story?23:15;
+  const floor=story?1152:808,a=story?23:13.6;
   x.fillStyle=INK;x.fillRect(0,floor,W,H-floor);for(let i=0;i<18;i++){x.fillStyle=GC[i%4];x.fillRect(i*60,floor,60,18);}
   const put=(im,X,bottom,w)=>{const h=w*(im.height/im.width||1);x.drawImage(im,X,bottom-h,w,h);};
   put(AM.jump[0],540-a*10,floor-(story?40:10),a*20);
-  put(KILI[0][1],story?800:780,story?900:610,story?200:150);
+  put(KILI[0][1],story?800:780,story?790:580,story?200:150);
   put(trimmed(CRAB[0][0][1]),story?70:90,floor+4,story?260:220);put(trimmed(CRAB[1][1][0]),story?770:780,floor+4,story?230:200);
 
-  const sy=floor+(story?48:36),ph=story?216:180;
+  const sy=floor+(story?48:22),ph=story?216:164;
   x.fillStyle='#2b1648';x.fillRect(90,sy,900,ph);x.strokeStyle=YEL;x.lineWidth=8;x.strokeRect(90,sy,900,ph);
-  T(info.chaya?fmt(info.time):scoreText(info.score),540,sy+(story?126:105),story?176:144,'#fff',{edge:12,drop:12});
+  T(info.chaya?fmt(info.time):scoreText(info.score),540,sy+(story?126:96),story?176:144,'#fff',{edge:12,drop:12});
   const gems=`  ·  ${info.gems}/${TOTALS.g} GEMS`;
   T((info.chaya?'CHAYA MODE':`POINTS  ·  ${fmt(info.time)}`)+gems,540,sy+ph-14,48,'#ffb38a',{edge:0,max:860});
 
-  const by=story?1615:1137;
+  const by=story?1505:1067;
   x.save();x.translate(540,by);x.rotate(-.035);x.fillStyle=INK;x.fillRect(-600,-62,1200,140);x.fillStyle=RED;x.fillRect(-600,-72,1200,134);x.restore();
   T(far?'YOUR TURN!':'CAN YOU BEAT ME?',540,by+30,112,'#fff',{rot:-.035,drop:10});
-  const cta=story?1752:1247;
+  const cta=story?1642:1169;
   x.fillStyle=INK;x.fillRect(150,cta-40,780,88);x.fillStyle=YEL;x.fillRect(150,cta-50,780,88);
   // The game is an easter egg: the poster and caption say where to look, never the way in.
   T('HIDDEN ON devfestkochi.in',540,cta+10,64,INK,{edge:0,max:740});
-  T('DEVFEST KOCHI · 6 DEC   #DevFestKochi',540,story?1862:1328,48,'#fff',{edge:0});
+  T('DEVFEST KOCHI · 6 DEC   #DevFestKochi',540,story?1752:1237,48,'#fff',{edge:0});
+  const band=story?130:96,wide=story?1.2:1;x.fillStyle='#fff';x.fillRect(0,H-band,W,band);x.imageSmoothingEnabled=true;
+  logos.forEach((logo,i)=>{if(!logo)return;const w=[300,200][i]*wide,h=w*logo.height/logo.width;x.drawImage(logo,[300,810][i]-w/2,H-band/2-h/2,w,h);});
   return c;}
 const captionFor=i=>(i.chaya?`I saved the keynote in Glitch in Kochi (Chaya mode) in ${fmt(i.time)}. Can you beat me?`
   :i.rank>SHOWN?`Beat my score on Glitch in Kochi: ${scoreText(i.score)}.`
   :`${i.rank?`I'm #${i.rank} on Glitch in Kochi with`:'I scored'} ${scoreText(i.score)}${i.rank?'':' on Glitch in Kochi'}. Can you beat me?`)+" It's hidden on devfestkochi.in. Find it! #DevFestKochi";
 /* Both sizes are made as soon as the numbers are known: the share sheet only opens straight from a tap, with no
    time to draw first. The player sees the picture and its words on the share screen before anything is sent. */
-const makeChallenge=info=>{const make=size=>new Promise(ok=>drawPoster(info,size).toBlob(b=>ok(b&&{file:new File([b],`glitch-in-kochi-${size}.png`,{type:'image/png'}),url:URL.createObjectURL(b)}),'image/png'));
-  return Promise.all([make('post'),make('story')]).then(([post,story])=>post&&story?{info,post,story}:null);};
+const makeChallenge=async info=>{const logos=await loadLogos(),make=size=>new Promise(ok=>drawPoster(info,size,logos).toBlob(b=>ok(b&&{file:new File([b],`glitch-in-kochi-${size}.png`,{type:'image/png'}),url:URL.createObjectURL(b)}),'image/png'));
+  const[post,story]=await Promise.all([make('post'),make('story')]);return post&&story?{info,post,story}:null;};
 const dropChallenge=c=>{if(c){URL.revokeObjectURL(c.post.url);URL.revokeObjectURL(c.story.url);}};
 // challenge: the finish screen's; preview: the one on the share screen, which goes back to shareFrom.
 let challenge=null,challengeJob=0,preview=null,shareFrom='end',shareSize='post';
@@ -862,15 +871,19 @@ const statCells=cells=>cells.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>
 const statRow=cells=>`<dl class="nb-stats">${statCells(cells)}</dl>`;
 const ICONS={board:'M1 5h2v4H1z M4 2h2v7H4z M7 4h2v5H7z',again:'M3 1h4v1h1v1h1v3H8V3H7V2H3v1H2v4h1v1h4V7h1v1H7v1H3V8H2V7H1V3h1V2h1z M6 4h4v1H9v1H7V5H6z',back:'M4 1h1v3h5v2H5v3H4V8H3V7H2V6H1V4h1V3h1V2h1z'};
 const ico=n=>`<svg class="nb-ic" viewBox="0 0 10 10" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+/* A Chaya finish is dared into Monsoon, the ranked game: that is the main button, and sharing steps back to a link. */
+const monsoonDare=deaths=>`<div class="nb-dare"><h3>Chaya mode? That was the warm-up.</h3><p>${deaths?`Checkpoints rescued you ${deaths===1?'once':deaths+' times'}.`:'Not a scratch, with checkpoints.'} In Monsoon, one slip restarts the whole stop${CFG&&!CFG.open?'.':', and only Monsoon gets you on the leaderboard.'}</p></div><button class="nb-share" id="monsoonBtn">Prove it in Monsoon</button>`;
 function showEnd(){state='end';if(RP){RP.finish();return;}G.final=recOut();store.del('gik_prog');const ranked=mode==='monsoon',score=ranked?points(true):0;const bk='gik_best_'+mode,best=store.get(bk,null);const nb=!best||G.time<best;if(nb)store.set(bk,G.time);
   $('endBody').innerHTML=`<div class="nb-cols"><div class="nb-main"><p class="nb-kicker"><span class="ml">അടിപൊളി!</span> · Keynote saved</p>
   ${scoreTop(ranked?scoreText(score):fmtL(G.time),`${ranked?'points':'Chaya mode'} · ${rank()}`)}
   ${statRow([[nb?'Best time':'Time',fmtL(G.time)],['Deaths',G.deaths],['Chips',`${G.chips}/${TOTALS.o}`],['Gems',`${G.gems}/${TOTALS.g}`]])}
-  ${SHARE_BTN}
-  <div class="nb-links"><button data-board>${ico('board')}Leaderboard</button><button id="againBtn">${ico('again')}Play again</button><button data-exit>${ico('back')}Back to site</button></div></div>
-  <div class="nb-side">${ranked?CLAIM_BOX+posterBox(true):posterBox(false,'Chaya runs are unranked. Play Monsoon Mode for points.')}</div></div>`;
+  ${ranked?SHARE_BTN:monsoonDare(G.deaths)}
+  <div class="nb-links">${ranked?'':'<button id="shareBtn" disabled>Challenge friends</button>'}<button data-board>${ico('board')}Leaderboard</button><button id="againBtn">${ico('again')}Play again</button><button data-exit>${ico('back')}Back to site</button></div></div>
+  <div class="nb-side">${ranked?CLAIM_BOX+posterBox(true):posterBox(false)}</div></div>`;
   show('end');$('end').scrollTop=0;wireShare();setChallenge({rank:0,score,time:G.time,gems:G.gems,chaya:!ranked});if(ranked)claim(keepPending(score));
-  $('againBtn').onclick=()=>toTitle();}
+  $('againBtn').onclick=()=>toTitle();
+  // Straight to the last page of the story: they have just read it.
+  if(!ranked)$('monsoonBtn').onclick=()=>{audioInit();newGame('monsoon');storyI=STORY.length-1;showStory();};}
 function newGame(m){mode=m;G={time:0,deaths:0,chips:0,gems:0,stomps:0,keys:0,n:0,seed:Math.random()*4294967296>>>0,rec:null};if(m==='monsoon')registerRun(G);startStory();}
 function continueGame(){const s=store.get('gik_prog',null);if(!s||s.z==null)return;mode=s.mode;
   // A run saved before recordings existed carries on without one; its score can still be posted but not replayed.

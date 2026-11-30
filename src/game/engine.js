@@ -869,6 +869,8 @@ async function boardShare(you){const c=await makeChallenge(posterOf(you));if(!c)
 const scoreTop=(big,sub)=>`<div class="nb-top"><div><div class="nb-score">${big}</div><p class="nb-sub">${sub}</p></div><div class="nb-rank" id="nbRank" hidden><div class="nb-score"></div><p class="nb-sub"></p></div></div>`;
 const SHARE_BTN='<button class="nb-share" id="shareBtn" disabled>Challenge friends</button>';
 const posterBox=(hidden,note='')=>`<div class="nb-poster" id="poster"${hidden?' hidden':''}><button class="nb-thumb" id="thumbBtn" aria-label="Preview your challenge poster" hidden><img id="posterImg" alt=""></button><p class="nb-sub" id="posterLabel">Your challenge poster · tap to preview</p>${note?`<p class="nb-sub">${note}</p>`:''}</div>`;
+// The sign-in's fine print, the same on the finish screen and the title popup.
+const PRIVACY='Posts under your Google first name. Organisers also see your name, email and run recording. Deleted 30 days after the board closes. <a href="/privacy" target="_blank" rel="noopener">Privacy</a>';
 const CLAIM_BOX='<div id="claimBox"><h3 id="claimHead">Join the leaderboard</h3><div id="claim"></div></div>';
 
 /* The finish and pause screens: figures in a row, and small pixel icons (text symbols look different on every phone). */
@@ -957,10 +959,10 @@ function titleSignin(){const box=$('signin');if(RPMODE||!CFG?.open||!CFG.clientI
    small line under the title stays for later. */
 let popped=false;
 function signPopup(){if(popped||RPMODE||state!=='title'||!CFG?.open||!CFG.clientId||signedIn())return;popped=true;
-  const pop=$('signpop'),box=$('signpopBtn');
+  const pop=$('signpop'),box=$('signpopBtn');$('signpopFine').innerHTML=PRIVACY;
   loadGis().then(()=>{if(state!=='title'||signedIn())return;pop.hidden=false;box.textContent='';
     onCredential=t=>{cred=t;closeSignPopup();};
-    google.accounts.id.renderButton(box,{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',width:240});
+    google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',width:250});
     $('signpopNo').focus();},()=>{});}
 function closeSignPopup(){const pop=$('signpop');if(pop.hidden)return false;pop.hidden=true;titleSignin();return true;}
 for(const id of ['signpopNo','signpopX'])$(id).onclick=closeSignPopup;
@@ -981,7 +983,7 @@ const boardName=s=>Array.from(String(s||'').normalize('NFC').replace(/[^\p{L}\p{
    by themselves; the sign-in only lives in this tab's memory, so a reload or a new visit asks again. */
 async function claim(p){const box=$('claim'),heading=t=>{$('claimHead').textContent=t;};
   if(!p.run){heading('Leaderboard');box.innerHTML='<div class="fine"></div>';box.firstChild.textContent="This run isn't registered with the leaderboard, so it can't be ranked.";return;}
-  box.innerHTML=`<div id="gbtn" hidden></div><form id="rankForm" hidden><input name="name" maxlength="24" minlength="2" required placeholder="Name on the board" aria-label="Name shown publicly on the leaderboard" autocomplete="nickname"><button>Post score</button></form><div id="rankMsg" role="status">Checking the leaderboard…</div><div class="fine" id="privacy">Posts under your Google first name. Organisers also see your name, email and run recording. Deleted 30 days after the board closes. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></div>`;
+  box.innerHTML=`<div id="gbtn" hidden></div><form id="rankForm" hidden><input name="name" maxlength="24" minlength="2" required placeholder="Name on the board" aria-label="Name shown publicly on the leaderboard" autocomplete="nickname"><button>Post score</button></form><div id="rankMsg" role="status">Checking the leaderboard…</div><div class="fine" id="privacy">${PRIVACY}</div>`;
   const f=$('rankForm'),gbtn=$('gbtn'),msg=$('rankMsg'),input=f.elements.name,btn=f.querySelector('button');
   const screen=box.closest('.nb-cols'),claimBox=$('claimBox'),poster=$('poster'),rankBox=$('nbRank'),label=$('posterLabel');
   input.onblur=()=>setTimeout(resize,100);

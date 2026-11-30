@@ -232,9 +232,9 @@ body.touch .nb-menu button,body.touch .nb-links button,body.touch .nb-share,body
 /* First-visit sign-in popup over the title screen */
 .signpop{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:calc(var(--u)*6);background:rgba(8,5,14,.84)}
 .signpop-card{position:relative;width:calc(var(--u)*200);min-width:min(290px,100%);max-width:100%;padding:calc(var(--u)*9) calc(var(--u)*10) calc(var(--u)*7);background:var(--panel);border:calc(var(--u)*.7) solid var(--line);border-top:calc(var(--u)*1.5) solid var(--yel);text-align:center}
-.signpop-title{margin:0 0 calc(var(--u)*3);font-size:max(20px,calc(var(--u)*13));line-height:1.1;font-weight:400}
-.signpop-text{margin:0 auto calc(var(--u)*6);max-width:34ch;font-size:max(13px,calc(var(--u)*6));line-height:1.45;color:var(--dim)}
-.signpop-btn{display:flex;justify-content:center;min-height:44px}
+.signpop-title{margin:0 0 calc(var(--u)*6);font-size:max(20px,calc(var(--u)*13));line-height:1.1;font-weight:400}
+.signpop-fine{margin:calc(var(--u)*4) auto 0;max-width:36ch;font-size:max(10px,calc(var(--u)*4.4))}
+.signpop-btn{display:flex;justify-content:center;min-height:44px;color-scheme:light}
 .signpop-no{margin-top:calc(var(--u)*5);background:none;border:0;padding:calc(var(--u)*1);font-family:var(--gik-mono);font-size:max(12px,calc(var(--u)*5));color:var(--dim);text-decoration:underline;text-underline-offset:3px}
 .signpop-x{position:absolute;top:calc(var(--u)*2);right:calc(var(--u)*3);background:none;border:0;padding:calc(var(--u)*2);font-size:max(16px,calc(var(--u)*8));line-height:1;color:var(--dim)}
 .signpop-no:hover,.signpop-no:focus-visible,.signpop-x:hover,.signpop-x:focus-visible{color:var(--yel);outline:none}

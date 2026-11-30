@@ -23,6 +23,7 @@ const KEYS = `${prefix}:keys`; // hash: the random code a device got when it pos
 const BANNED = `${prefix}:banned`; // set of account ids removed by organisers
 const CLOSES = `${prefix}:closes`; // the organisers' closing time, if they set one
 const STATS = `${prefix}:stats`; // hash: event -> total, and event:YYYY-MM-DD (Kochi date) -> that day's count
+const QUITS = `${prefix}:quits`; // hash: mode:stop -> runs left there, and mode:score -> their scores added up
 const uniqKey = (event: StatEvent) => `${prefix}:uniq:${event}`; // HyperLogLog: about how many addresses did it
 const runKey = (id: string) => `${prefix}:run:${id}`;
 // Kept in PLAYERS so it is written with the entry in one command and expires with it.
@@ -126,7 +127,7 @@ async function expireData() {
   const at = Math.floor((await closesAt()) / 1000) + KEEP_SECONDS;
   // A closing time far in the past must not wipe the board the moment it is saved.
   if (at * 1000 <= Date.now()) return;
-  await Promise.all([SCORES, PLAYERS, KEYS, BANNED, STATS, ...EVENTS.map(uniqKey)].map((key) => redis("EXPIREAT", key, at)));
+  await Promise.all([SCORES, PLAYERS, KEYS, BANNED, STATS, QUITS, ...EVENTS.map(uniqKey)].map((key) => redis("EXPIREAT", key, at)));
 }
 
 /** A run is registered when it starts, so a score can be checked against how long ago that was. It also gets the
@@ -243,7 +244,7 @@ export async function disqualify(id: string) {
 
 /* Counts for organisers: how many open the game and how far they get. Only totals are kept, and the unique counts are
    HyperLogLogs of the hashed address, which estimate how many there were but can't be turned back into addresses. */
-export const EVENTS = ["visit", "casual", "start", "unranked", "signin", "finish", "post"] as const;
+export const EVENTS = ["visit", "casual", "start", "unranked", "signin", "finish", "quit", "post"] as const;
 export type StatEvent = (typeof EVENTS)[number];
 export const isEvent = (value: unknown): value is StatEvent => EVENTS.includes(value as StatEvent);
 
@@ -262,11 +263,38 @@ export async function record(request: Request, event: StatEvent) {
   }
 }
 
-export type Stats = { totals: Record<StatEvent, number>; unique: Record<StatEvent, number>; days: { day: string; counts: Record<StatEvent, number> }[] };
+export const STOPS = 6;
+export type Mode = "monsoon" | "chaya";
+export type Quits = Record<Mode, { stops: number[]; score: number }>;
+export type Stats = { totals: Record<StatEvent, number>; unique: Record<StatEvent, number>; days: { day: string; counts: Record<StatEvent, number> }[]; quits: Quits };
+
+/** Where a run was left: its mode, the furthest stop (0-based) and, for Monsoon, its score so far. */
+export async function recordQuit(mode: Mode, stop: number, score: number) {
+  try {
+    await pipeline([
+      ["HINCRBY", QUITS, `${mode}:${stop}`, 1],
+      ["HINCRBY", QUITS, `${mode}:score`, score],
+    ]);
+  } catch (error) {
+    console.error(error);
+  }
+}
 
 /** Totals, unique addresses and each day's counts, newest day first. */
 export async function stats(): Promise<Stats> {
-  const [flat, ...uniq] = (await pipeline([["HGETALL", STATS], ...EVENTS.map((e) => ["PFCOUNT", uniqKey(e)])])) as [string[], ...number[]];
+  const [flat, quitFlat, ...uniq] = (await pipeline([["HGETALL", STATS], ["HGETALL", QUITS], ...EVENTS.map((e) => ["PFCOUNT", uniqKey(e)])])) as [
+    string[],
+    string[],
+    ...number[],
+  ];
+  const quits: Quits = { monsoon: { stops: Array(STOPS).fill(0), score: 0 }, chaya: { stops: Array(STOPS).fill(0), score: 0 } };
+  for (let i = 0; i < (quitFlat?.length ?? 0); i += 2) {
+    const [mode, what] = quitFlat[i].split(":") as [Mode, string];
+    if (!quits[mode]) continue;
+    const n = Number(quitFlat[i + 1]);
+    if (what === "score") quits[mode].score = n;
+    else if (Number(what) >= 0 && Number(what) < STOPS) quits[mode].stops[Number(what)] = n;
+  }
   const zero = () => Object.fromEntries(EVENTS.map((e) => [e, 0])) as Record<StatEvent, number>;
   const totals = zero();
   const days = new Map<string, Record<StatEvent, number>>();
@@ -281,7 +309,7 @@ export async function stats(): Promise<Stats> {
   }
   const unique = zero();
   EVENTS.forEach((e, i) => (unique[e] = Number(uniq[i] ?? 0)));
-  return { totals, unique, days: [...days].sort((a, b) => b[0].localeCompare(a[0])).map(([day, counts]) => ({ day, counts })) };
+  return { totals, unique, quits, days: [...days].sort((a, b) => b[0].localeCompare(a[0])).map(([day, counts]) => ({ day, counts })) };
 }
 
 /* Everything the organisers' dashboard shows, worked out from what is already stored. Only totals leave the server

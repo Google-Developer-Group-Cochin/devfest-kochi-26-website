@@ -903,7 +903,7 @@ $('cont').onclick=()=>{audioInit();continueGame();};
 for(const b of document.querySelectorAll('.mbtn'))b.onclick=()=>{audioInit();newGame(b.dataset.mode);};
 $('pauseBtn').onclick=()=>pauseGame();
 for(const b of document.querySelectorAll('#pause [data-act]'))b.onclick=()=>{const a=b.dataset.act;
-  if(a==='resume')resume();else if(a==='retry'){resume();retry();}else if(a==='restart'){resume();if(mode==='chaya'){W.cpActive=null;W.resp=W.zones[W.zmax].start;}retry();}else if(a==='sound')setSound(!AU.on);else if(a==='full'){const el=document.documentElement;if(!document.fullscreenElement)(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);else document.exitFullscreen();}else if(a==='quit')toTitle();};
+  if(a==='resume')resume();else if(a==='retry'){resume();retry();}else if(a==='restart'){resume();if(mode==='chaya'){W.cpActive=null;W.resp=W.zones[W.zmax].start;}retry();}else if(a==='sound')setSound(!AU.on);else if(a==='full'){const el=document.documentElement;if(!document.fullscreenElement)(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);else document.exitFullscreen();}else if(a==='quit'){countQuit();toTitle();}};
 setSound(AU.on);
 
 /* ---------------- SCORE + LEADERBOARD ---------------- */
@@ -913,7 +913,11 @@ async function api(path,body){const fail=(m,status)=>Object.assign(new Error(m||
   const j=await r.json().catch(()=>({}));if(!r.ok)throw fail(j.error,r.status);return j;}
 
 // Counts for the organisers (the game opened, a casual run, a run finished). Replays never count; failures are ignored.
-function count(event){if(RPMODE)return;fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event}),keepalive:true}).catch(()=>{});}
+function count(event,extra){if(RPMODE)return;fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event,...extra}),keepalive:true}).catch(()=>{});}
+// A run left before the finish: counted once, with the furthest stop and the score so far. Only for the organisers'
+// totals; nothing is ranked and the saved run can still be continued.
+function countQuit(){if(RP||!W||!G||G.quit||(state!=='play'&&state!=='pause'))return;G.quit=true;
+  count('quit',{mode,zone:W.zmax|0,score:mode==='monsoon'?Math.max(0,points(false)):0});}
 
 // Set by the server: the Google client id and when the board closes. null while the leaderboard is offline.
 let CFG=null;
@@ -1044,13 +1048,13 @@ for(const b of document.querySelectorAll('#share button[data-size]'))b.onclick=(
 const embedded=window.parent!==window;if(embedded)document.body.classList.add('embed');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-exit],[data-board],[data-unposted]');if(!b)return;
   if(b.hasAttribute('data-board'))showBoard();else if(b.hasAttribute('data-unposted'))showUnposted();else if(embedded)exitGame();});
-function exitGame(){if(mode==='monsoon')save();parent.postMessage({type:'gik:close'},location.origin);}
+function exitGame(){countQuit();if(mode==='monsoon')save();parent.postMessage({type:'gik:close'},location.origin);}
 // Escape backs out of menus.
 function escapeMenu(){if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
   else if(embedded&&(state==='title'||state==='end'))exitGame();else return false;return true;}
 // The board is fetched ahead too (it is cached at the edge), so even a first look rarely waits.
 if(!RPMODE){loadConfig().then(()=>{if(state==='title')titleSignin();});getBoard().catch(()=>{});count('visit');}
-addEventListener('pagehide',()=>{if(mode==='monsoon')save();});
+addEventListener('pagehide',()=>{countQuit();if(mode==='monsoon')save();});
 
 /* ---------------- LOOP ---------------- */
 function resize(){if(document.activeElement?.tagName==='INPUT')return;const iw=innerWidth,ih=innerHeight;

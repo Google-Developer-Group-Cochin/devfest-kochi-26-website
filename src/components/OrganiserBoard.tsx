@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { compareRun } from "@/game/check.mjs";
+import type { Insights, Stats } from "@/lib/leaderboard";
+import OrganiserDashboard from "./OrganiserDashboard";
 
 type Player = {
   rank: number;
@@ -32,77 +34,6 @@ type Replay = Pick<Player, "rank" | "id" | "name" | "score" | "time" | "deaths" 
 type Result = { error?: string | null; finished?: boolean; steps?: number; end?: number; time?: number; deaths?: number; chips?: number; gems?: number; stomps?: number };
 type Watcher = { speed: number; paused: boolean; done: boolean; end: number; readonly step: number; result(): Result };
 type Game = { check(rec: unknown, seed: number): Promise<Result>; watch(rec: unknown, seed: number, speed: number): Watcher };
-
-type Counts = Record<"visit" | "casual" | "start" | "finish" | "post", number>;
-type Stats = { totals: Counts; unique: Counts; days: { day: string; counts: Counts }[] };
-const COLUMNS: [keyof Counts, string][] = [
-  ["visit", "Opened"],
-  ["casual", "Casual runs"],
-  ["start", "Ranked runs"],
-  ["finish", "Finished"],
-  ["post", "Posted"],
-];
-
-/** How many opened the game and how far they got. Unique is an estimate by internet address, so a venue on one
-    Wi-Fi counts as one. */
-function StatsTable({ stats }: { stats: Stats }) {
-  const cell = "border-b-2 border-ink/15 px-3 py-1.5 text-right tabular-nums";
-  const head = "border-b-2 border-ink px-3 py-1.5 text-left";
-  return (
-    <details className="ink-border mt-6 rounded-2xl bg-white p-4" open>
-      <summary className="cursor-pointer text-lg font-bold">
-        Players: {stats.totals.visit} opened the game · {stats.totals.start + stats.totals.casual} runs started · {stats.totals.finish} finished ·{" "}
-        {stats.totals.post} posted
-      </summary>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[32rem] border-collapse text-sm">
-          <thead>
-            <tr>
-              <th className={head}>Day (IST)</th>
-              {COLUMNS.map(([k, label]) => (
-                <th key={k} className={`${head} text-right`}>
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="font-bold">
-              <td className={`${cell} text-left`}>All time</td>
-              {COLUMNS.map(([k]) => (
-                <td key={k} className={cell}>
-                  {stats.totals[k]}
-                </td>
-              ))}
-            </tr>
-            <tr className="text-ink-soft">
-              <td className={`${cell} text-left`}>Unique (about)</td>
-              {COLUMNS.map(([k]) => (
-                <td key={k} className={cell}>
-                  {stats.unique[k]}
-                </td>
-              ))}
-            </tr>
-            {stats.days.map(({ day, counts }) => (
-              <tr key={day}>
-                <td className={`${cell} text-left font-mono`}>{day}</td>
-                {COLUMNS.map(([k]) => (
-                  <td key={k} className={cell}>
-                    {counts[k]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-2 text-sm text-ink-soft">
-        Counted since this was added, so earlier play isn&apos;t included. Ranked runs need the leaderboard; casual is the other mode. Unique is
-        estimated by internet address, so people sharing one Wi-Fi count once.
-      </p>
-    </details>
-  );
-}
 
 type Check = { status: "running" } | { status: "match" } | { status: "mismatch"; why: string[] } | { status: "unchecked"; why: string };
 
@@ -274,9 +205,10 @@ function WatchReplay({ replay, onClose }: { replay: Replay; onClose: () => void 
 
 export default function OrganiserBoard() {
   const [key, setKey] = useState("");
-  const [data, setData] = useState<{ closesAt: string; open: boolean; players: Player[]; stats?: Stats } | null>(null);
+  const [data, setData] = useState<{ closesAt: string; open: boolean; players: Player[]; stats?: Stats; insights?: Insights } | null>(null);
   const [closes, setCloses] = useState("");
   const [find, setFind] = useState("");
+  const [tab, setTab] = useState<"overview" | "players" | "settings">("overview");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [checks, setChecks] = useState<Record<string, Check>>({});
@@ -401,20 +333,57 @@ export default function OrganiserBoard() {
 
   return (
     <>
-      <h1 className="text-3xl font-bold tracking-tight">Glitch in Kochi · organisers</h1>
-      <form onSubmit={(e) => submit(e)} className="mt-5 flex flex-wrap gap-2">
-        <input type="password" required value={key} onChange={(e) => setKey(e.target.value)} placeholder="Organiser key" aria-label="Organiser key" className={field} />
-        <button disabled={busy} className={button}>
-          {data ? "Refresh" : "Open"}
-        </button>
-      </form>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-bold uppercase tracking-widest text-ink-soft">Organisers</p>
+          <h1 className="text-3xl font-bold tracking-tight">Glitch in Kochi dashboard</h1>
+        </div>
+        <form onSubmit={(e) => submit(e)} className="flex flex-wrap gap-2">
+          {!data && (
+            <input type="password" required value={key} onChange={(e) => setKey(e.target.value)} placeholder="Organiser key" aria-label="Organiser key" className={field} />
+          )}
+          <button disabled={busy} className={button}>
+            {busy ? "Loading…" : data ? "Refresh" : "Open"}
+          </button>
+        </form>
+      </header>
       <p role="status" className="mt-2 min-h-6 text-ink-soft">
         {message}
       </p>
 
       {data && (
         <>
-          <form onSubmit={(e) => submit(e, { closesAt: `${closes}:59+05:30` }, "Closing time saved.")} className="mt-3 flex flex-wrap items-center gap-2">
+          <nav className="mb-6 flex gap-1 rounded-full border-2 border-ink bg-white p-1" role="tablist" aria-label="Sections">
+            {(
+              [
+                ["overview", "Overview"],
+                ["players", `Players · ${data.players.length}`],
+                ["settings", "Settings"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+                className={`flex-1 rounded-full px-4 py-2 text-sm font-bold transition-colors ${tab === id ? "bg-ink text-paper" : "hover:bg-paper"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+
+          {tab === "overview" &&
+            (data.insights ? (
+              <OrganiserDashboard insights={data.insights} stats={data.stats} open={data.open} closesAt={data.closesAt} />
+            ) : (
+              <p className="text-ink-soft">The overview needs the latest server. Refresh after the next deploy.</p>
+            ))}
+
+          {tab === "settings" && (
+            <section className="ink-border rounded-2xl bg-white p-5">
+          <form onSubmit={(e) => submit(e, { closesAt: `${closes}:59+05:30` }, "Closing time saved.")} className="flex flex-wrap items-center gap-2">
             <label className="font-bold" htmlFor="closes">
               Board closes (IST)
             </label>
@@ -430,9 +399,12 @@ export default function OrganiserBoard() {
             {data.open ? "Open until" : "Closed"} {when(data.closesAt)}.
           </p>
 
-          {data.stats && <StatsTable stats={data.stats} />}
+            </section>
+          )}
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          {tab === "players" && (
+            <>
+          <div className="flex flex-wrap items-center gap-3">
             <button type="button" disabled={checking || !top.length} onClick={checkTop} className={button}>
               {checking ? "Checking…" : "Check top 10"}
             </button>
@@ -494,6 +466,8 @@ export default function OrganiserBoard() {
             ))}
           </ol>
           {!shown?.length && <p className="mt-4">No matching entries.</p>}
+            </>
+          )}
         </>
       )}
       {watching && <WatchReplay replay={watching} onClose={() => setWatching(null)} />}

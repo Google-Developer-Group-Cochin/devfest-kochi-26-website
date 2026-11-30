@@ -57,9 +57,8 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
           <button type="button" id="cont" style={{ display: "none" }}></button>
           <div className="ctl kb">← → MOVE · SPACE JUMP · SHIFT DASH · ↓+JUMP DROP · ESC PAUSE</div>
           <div className="ctl tc" id="ctlTouch">DRAG LEFT SIDE TO RUN · TAP JUMP (HOLD = HIGHER) · DRAG DOWN + JUMP TO DROP</div>
-          <div className="ctl tc ctlpick" role="group" aria-label="Touch controls">CONTROLS <button type="button" data-ctrl="stick" aria-pressed="true">Joystick</button><button type="button" data-ctrl="arrows" aria-pressed="false">Arrows</button></div>
           <p className="prize" id="prize"></p>
-          <div className="links"><button type="button" data-board="">🏆 Leaderboard</button><button type="button" data-unposted="" id="unposted" hidden>▸ Post unposted score</button><button type="button" data-exit="">✕ Back to site</button></div>
+          <div className="links"><button type="button" data-board="">🏆 Leaderboard</button><button type="button" className="tc" id="ctrlLink">🎮 Controls</button><button type="button" data-unposted="" id="unposted" hidden>▸ Post unposted score</button><button type="button" data-exit="">✕ Back to site</button></div>
           <div className="signin" id="signin" title="Optional: sign in once and ranked scores post by themselves" hidden />
           <div className="signpop" id="signpop" role="dialog" aria-modal="true" aria-labelledby="signpopTitle" hidden>
             <div className="signpop-card">
@@ -117,6 +116,23 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
                 <button type="button" className="nb-text" id="shareBack">Back</button>
               </div>
             </div>
+          </div>
+        </div>
+        <div id="ctrlP" className="panel dimbg" role="dialog" aria-labelledby="ctrlTitle">
+          <div className="cp">
+            <p className="nb-kicker">Touch controls</p>
+            <h2 className="nb-title" id="ctrlTitle">How do you want to run?</h2>
+            <div className="cp-opts">
+              <button type="button" className="cp-opt" data-ctrl="stick">
+                <span className="cp-art cp-stick" aria-hidden="true"><i /><i /></span>
+                <b>Joystick</b><small>Drag anywhere on the left side</small>
+              </button>
+              <button type="button" className="cp-opt" data-ctrl="arrows">
+                <span className="cp-art cp-arrows" aria-hidden="true"><i>▼</i><i>◀</i><i>▶</i></span>
+                <b>Arrows</b><small>Hold ◀ ▶ · slide between them</small>
+              </button>
+            </div>
+            <p className="cp-note">You can change this any time from the pause menu.</p>
           </div>
         </div>
         <div id="board" className="panel dimbg"><div className="card"><div className="tag" id="boardTag">MONSOON MODE</div><h3 style={{ marginTop: "calc(var(--u)*3)" }}>Leaderboard</h3><div id="boardScroll"><table id="boardList" /></div><div id="boardMe" hidden><b id="meRank" /><span><span id="meName" /><small id="meGap" /></span><i id="mePoints" /></div><div id="boardMsg" className="next" /><div className="boardEnd"><button type="button" className="nb-share" id="boardShare" hidden>Challenge friends</button><div className="links"><button type="button" id="boardBack">◂ Back</button></div></div></div></div>

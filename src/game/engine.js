@@ -509,14 +509,21 @@ stEl.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();if(ST.id!
   const r=stEl.getBoundingClientRect();ST.ox=e.clientX-r.left;ST.oy=e.clientY-r.top;stEl.classList.add('used');if(!isPad())stEl.classList.add('on');stMove(e);if(isPad()&&state==='play')haptic(6);});
 const CTRL_TEXT={stick:'DRAG LEFT SIDE TO RUN · TAP JUMP (HOLD = HIGHER) · DRAG DOWN + JUMP TO DROP',arrows:'HOLD ◀ ▶ TO RUN · TAP JUMP (HOLD = HIGHER) · ▼ + JUMP TO DROP'};
 // Switching lets go of anything held, so nobody is left running, and swaps the control on the spot.
-function setCtrl(c){CTRL=c==='arrows'?'arrows':'stick';store.set('gik_ctrl',CTRL);
+function setCtrl(c,keep=true){CTRL=c==='arrows'?'arrows':'stick';if(keep)store.set('gik_ctrl',CTRL);
   if(ST.id!==null){try{stEl.releasePointerCapture(ST.id);}catch(_){}}ST.id=null;for(const k of['l','r','d'])setK(k,false);
   stEl.classList.remove('on','used');stEl.classList.toggle('pad',isPad());$('stHint').textContent=isPad()?'SLIDE ◀ ▶ TO RUN':'◀ DRAG ▶';
   $('ctlTouch').textContent=CTRL_TEXT[CTRL];
-  for(const b of document.querySelectorAll('[data-ctrl]')){b.setAttribute('aria-pressed',String(b.dataset.ctrl===CTRL));}
+  for(const b of document.querySelectorAll('[data-ctrl]'))b.classList.toggle('cur',b.dataset.ctrl===CTRL);
   $('ctrlBtn').textContent=isPad()?'Controls: arrows':'Controls: joystick';
   $('stHint').style.left=$('stHint').style.top='';placeStick();}
-for(const b of document.querySelectorAll('[data-ctrl]'))b.onclick=()=>setCtrl(b.dataset.ctrl);
+/* The full-screen controls picker: both side by side, tap one. Touch players see it before their first run, and it
+   opens from the title screen's Controls link and the pause menu. */
+let ctrlThen=null,ctrlBack=null;
+function openCtrl(then,back){ctrlThen=then;ctrlBack=back||then;for(const b of document.querySelectorAll('[data-ctrl]'))b.classList.toggle('cur',b.dataset.ctrl===CTRL);show('ctrlP');}
+function closeCtrl(f){ctrlThen=ctrlBack=null;f?.();}
+for(const b of document.querySelectorAll('[data-ctrl]'))b.onclick=()=>{audioInit();setCtrl(b.dataset.ctrl);closeCtrl(ctrlThen);};
+const ctrlChosen=()=>store.get('gik_ctrl',null)!==null;
+$('ctrlLink').onclick=()=>openCtrl(()=>show('title'));
 stEl.addEventListener('pointermove',e=>{if(e.pointerId===ST.id)stMove(e);});
 stEl.addEventListener('pointerup',stEnd);stEl.addEventListener('pointercancel',stEnd);
 for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
@@ -922,11 +929,11 @@ function resume(){state='play';show(null);}
 function toTitle(){state='title';W=loadWorld();placePlayer(W.start);W.cam.x=0;W.cam.y=W.zones[0].ry1*TS-VH;refreshTitle();show('title');}
 function refreshTitle(){titleSignin();$('unposted').hidden=!store.get('gik_pending',null);const s=store.get('gik_prog',null),c=$('cont');if(s&&s.z!=null&&!s.done){c.style.display='';c.textContent=`▸ Continue: ${LEVELS[s.z].name} (${s.mode==='chaya'?'Chaya':'Monsoon · costs a death'})`;}else c.style.display='none';}
 $('cont').onclick=()=>{audioInit();continueGame();};
-for(const b of document.querySelectorAll('.mbtn'))b.onclick=()=>{audioInit();newGame(b.dataset.mode);};
+for(const b of document.querySelectorAll('.mbtn'))b.onclick=()=>{audioInit();const m=b.dataset.mode;if(isTouch&&!ctrlChosen())openCtrl(()=>newGame(m),()=>show('title'));else newGame(m);};
 $('pauseBtn').onclick=()=>pauseGame();
 for(const b of document.querySelectorAll('#pause [data-act]'))b.onclick=()=>{const a=b.dataset.act;
-  if(a==='resume')resume();else if(a==='retry'){resume();retry();}else if(a==='restart'){resume();if(mode==='chaya'){W.cpActive=null;W.resp=W.zones[W.zmax].start;}retry();}else if(a==='sound')setSound(!AU.on);else if(a==='ctrl')setCtrl(isPad()?'stick':'arrows');else if(a==='full'){const el=document.documentElement;if(!document.fullscreenElement)(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);else document.exitFullscreen();}else if(a==='quit'){countQuit();toTitle();}};
-setSound(AU.on);setCtrl(CTRL);
+  if(a==='resume')resume();else if(a==='retry'){resume();retry();}else if(a==='restart'){resume();if(mode==='chaya'){W.cpActive=null;W.resp=W.zones[W.zmax].start;}retry();}else if(a==='sound')setSound(!AU.on);else if(a==='ctrl')openCtrl(()=>show('pause'));else if(a==='full'){const el=document.documentElement;if(!document.fullscreenElement)(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);else document.exitFullscreen();}else if(a==='quit'){countQuit();toTitle();}};
+setSound(AU.on);setCtrl(CTRL,false);
 
 /* ---------------- SCORE + LEADERBOARD ---------------- */
 function points(finished){return scoreRun({chips:G.chips,gems:G.gems,stomps:G.stomps,deaths:G.deaths,time:G.time,finished});}
@@ -1083,7 +1090,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-exit],[dat
   if(b.hasAttribute('data-board'))showBoard();else if(b.hasAttribute('data-unposted'))showUnposted();else if(embedded)exitGame();});
 function exitGame(){countQuit();if(mode==='monsoon')save();parent.postMessage({type:'gik:close'},location.origin);}
 // Escape backs out of menus.
-function escapeMenu(){if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
+function escapeMenu(){if($('ctrlP').classList.contains('show'))closeCtrl(ctrlBack);else if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
   else if(embedded&&(state==='title'||state==='end'))exitGame();else return false;return true;}
 // The board is fetched ahead too (it is cached at the edge), so even a first look rarely waits.
 if(!RPMODE){loadConfig().then(()=>{if(state==='title'){titleSignin();signPopup();}});getBoard().catch(()=>{});count('visit');}

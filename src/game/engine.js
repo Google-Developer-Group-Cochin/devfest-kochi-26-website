@@ -484,7 +484,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(state==='play'
 function canFull(){const el=document.documentElement;return !!(el.requestFullscreen||el.webkitRequestFullscreen);}
 function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
 function goFull(){if(RPMODE||!isTouch||isFull()||!canFull())return;const el=document.documentElement;try{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});const lock=()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}};if(p&&p.then)p.then(lock,()=>{});else lock();}catch(e){}}
-document.addEventListener('pointerdown',e=>{if(state!=='end'&&!e.target.closest('a,input,[data-exit],#board'))goFull();},true);
+document.addEventListener('pointerdown',e=>{if(state!=='end'&&!e.target.closest('a,input,[data-exit],#board,#signin'))goFull();},true);
 $('fsBtn').onclick=()=>goFull();if(!canFull())$('fsBtn').style.display='none';
 if(isTouch)document.body.classList.add('touch');
 function haptic(ms){if(isTouch&&navigator.vibrate)try{navigator.vibrate(ms);}catch(e){}}
@@ -846,14 +846,18 @@ function setChallenge(info){const job=++challengeJob,btn=$('shareBtn'),thumb=$('
     dropChallenge(old);});}
 const canSend=file=>!!navigator.canShare?.({files:[file]});
 function drawPreview(){const{file,url}=preview[shareSize],img=$('shareImg');img.src=url;img.dataset.size=shareSize;
-  $('shareCaption').textContent=captionFor(preview.info);$('sendBtn').textContent=canSend(file)?'Share':'Save image';
+  $('shareCaption').textContent=captionFor(preview.info);$('sendBtn').textContent=canSend(file)?'Share':'Download image';
+  // With a share sheet, downloading is offered beside it.
+  $('saveBtn').hidden=!canSend(file);$('saveBtn').textContent='Download image';
   for(const b of document.querySelectorAll('#share [data-size]'))if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.size===shareSize);}
 function openPreview(c,from){if(!c)return;preview=c;shareFrom=from;shareSize='post';drawPreview();show('share');$('share').scrollTop=0;}
+// Saves the picture and copies the words, for posting by hand.
+function savePoster(btn){const{file}=preview[shareSize],text=captionFor(preview.info);
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  btn.textContent='Image saved';navigator.clipboard?.writeText(text).then(()=>btn.textContent='Saved · caption copied',()=>{});}
 function sendPoster(){const{file}=preview[shareSize],text=captionFor(preview.info),btn=$('sendBtn');
-  // Without a share sheet that takes pictures: save the picture and copy the words.
-  const save=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-    btn.textContent='Image saved';navigator.clipboard?.writeText(text).then(()=>btn.textContent='Saved · caption copied',()=>{});};
-  if(canSend(file))navigator.share({files:[file],text}).catch(e=>{if(e.name!=='AbortError')save();});else save();}
+  // Without a share sheet that takes pictures, Share saves instead.
+  if(canSend(file))navigator.share({files:[file],text}).catch(e=>{if(e.name!=='AbortError')savePoster(btn);});else savePoster(btn);}
 const wireShare=()=>{$('shareBtn').onclick=$('thumbBtn').onclick=()=>{if(!$('shareBtn').disabled)openPreview(challenge,'end');};};
 /* The leaderboard offers the same for whoever posted on this device. */
 let boardChallenge=null;
@@ -894,7 +898,7 @@ function continueGame(){const s=store.get('gik_prog',null);if(!s||s.z==null)retu
 function pauseGame(){if(state!=='play')return;if(mode==='monsoon')save();document.querySelector('#pause [data-act=retry]').style.display=mode==='monsoon'?'none':'';state='pause';clearKeys();$('pauseTag').textContent=W.L.name+' · '+(mode==='chaya'?'Chaya':G.unranked?'Monsoon, unranked':'Monsoon');$('pauseStats').innerHTML=statCells([['Time',fmtL(G.time)],['Deaths',G.deaths],['Chips',G.chips],['Keys',G.keys+'/6']]);show('pause');$('pause').scrollTop=0;}
 function resume(){state='play';show(null);}
 function toTitle(){state='title';W=loadWorld();placePlayer(W.start);W.cam.x=0;W.cam.y=W.zones[0].ry1*TS-VH;refreshTitle();show('title');}
-function refreshTitle(){$('unposted').hidden=!store.get('gik_pending',null);const s=store.get('gik_prog',null),c=$('cont');if(s&&s.z!=null&&!s.done){c.style.display='';c.textContent=`▸ Continue: ${LEVELS[s.z].name} (${s.mode==='chaya'?'Chaya':'Monsoon · costs a death'})`;}else c.style.display='none';}
+function refreshTitle(){titleSignin();$('unposted').hidden=!store.get('gik_pending',null);const s=store.get('gik_prog',null),c=$('cont');if(s&&s.z!=null&&!s.done){c.style.display='';c.textContent=`▸ Continue: ${LEVELS[s.z].name} (${s.mode==='chaya'?'Chaya':'Monsoon · costs a death'})`;}else c.style.display='none';}
 $('cont').onclick=()=>{audioInit();continueGame();};
 for(const b of document.querySelectorAll('.mbtn'))b.onclick=()=>{audioInit();newGame(b.dataset.mode);};
 $('pauseBtn').onclick=()=>pauseGame();
@@ -920,7 +924,7 @@ async function loadConfig(){try{CFG=await api('/api/config');}catch(e){CFG=null;
 // Retried only before play begins: the server rejects a run registered after its clock started.
 // The server also hands out the seed for the run's randomness, so the story waits for it (10 seconds at most).
 function registerRun(g){let tries=4;g.reg='wait';
-  const done=ok=>{if(g.reg!=='wait')return;g.reg=ok?'ok':'fail';if(ok)g.rec={segs:[{at:0,ev:'',lt:0,lm:0}]};else g.unranked=true;const f=g.onReg;g.onReg=null;f?.();};
+  const done=ok=>{if(g.reg!=='wait')return;g.reg=ok?'ok':'fail';if(ok)g.rec={segs:[{at:0,ev:'',lt:0,lm:0}]};else{g.unranked=true;count('unranked');}const f=g.onReg;g.onReg=null;f?.();};
   const go=()=>api('/api/runs',{}).then(j=>{if(g.reg!=='wait')return;g.run=j.run;g.seed=j.seed>>>0;done(true);},
     e=>{if(g.reg!=='wait')return;if(--tries>0&&e.status!==403)setTimeout(go,1000);else{g.why=e.status===403?e.message:'';done(false);}});
   go();setTimeout(()=>done(false),10000);}
@@ -929,12 +933,21 @@ function warnUnranked(){say(G.why?G.why+' This run is just for fun.':"The leader
 /* Google sign-in. The token stays in memory and is checked by the server. */
 let gis=null,onCredential=null,cred=null;
 function loadGis(){return gis||=new Promise((ok,no)=>{const el=document.createElement('script');el.src='https://accounts.google.com/gsi/client';
-  el.onload=()=>{google.accounts.id.initialize({client_id:CFG.clientId,callback:r=>onCredential?.(r.credential)});ok();};
+  el.onload=()=>{google.accounts.id.initialize({client_id:CFG.clientId,callback:r=>{count('signin');onCredential?.(r.credential);}});ok();};
   el.onerror=()=>{gis=null;el.remove();no(new Error("Google sign-in couldn't load. Check your connection."));};document.head.appendChild(el);});}
 async function signInButton(box,done){await loadGis();onCredential=t=>{cred=t;done();};box.hidden=false;box.textContent='';
   google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',width:250});}
 const claimsOf=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
 const signedIn=()=>!!cred&&claimsOf(cred).exp*1000>Date.now()+5000;
+/* An optional, small sign-in on the title screen, so ranked scores post by themselves at the finish. Kept in this
+   tab's memory only, like the finish screen's: a reload or a new visit starts signed out. */
+function titleSignin(){const box=$('signin');if(RPMODE||!CFG?.open||!CFG.clientId){box.hidden=true;return;}box.hidden=false;
+  if(signedIn()){const c=claimsOf(cred);box.innerHTML='<span></span><button type="button">Sign out</button>';
+    box.firstChild.textContent=`Signed in as ${boardName(c.given_name)||boardName(c.name)||'you'} · scores post themselves`;
+    box.lastChild.onclick=()=>{cred=null;try{google.accounts.id.disableAutoSelect();}catch(e){}titleSignin();};return;}
+  box.innerHTML='<div></div>';
+  loadGis().then(()=>{if(state!=='title'||signedIn()||!box.firstChild)return;onCredential=t=>{cred=t;titleSignin();};
+    google.accounts.id.renderButton(box.firstChild,{theme:'filled_black',size:'small',text:'signin',shape:'pill'});},()=>{box.hidden=true;});}
 
 /* A finished run is kept on this device until it's posted, so bad Wi-Fi or a closed tab doesn't lose it. */
 function keepPending(score){const p={run:G.run,time:G.time,deaths:G.deaths,chips:G.chips,gems:G.gems,stomps:G.stomps,score,rec:G.final||null};
@@ -1025,7 +1038,7 @@ function fadeBoard(){const b=$('boardScroll');b.classList.toggle('more',b.scroll
 $('boardScroll').onscroll=fadeBoard;
 
 $('boardBack').onclick=()=>show(state==='end'?'end':'title');
-$('shareBack').onclick=()=>show(shareFrom);$('boardShare').onclick=()=>openPreview(boardChallenge,'board');$('sendBtn').onclick=sendPoster;
+$('shareBack').onclick=()=>show(shareFrom);$('boardShare').onclick=()=>openPreview(boardChallenge,'board');$('sendBtn').onclick=sendPoster;$('saveBtn').onclick=()=>savePoster($('saveBtn'));
 for(const b of document.querySelectorAll('#share button[data-size]'))b.onclick=()=>{shareSize=b.dataset.size;drawPreview();};
 // The 404 page embeds the game; its close button is ours.
 const embedded=window.parent!==window;if(embedded)document.body.classList.add('embed');
@@ -1036,7 +1049,7 @@ function exitGame(){if(mode==='monsoon')save();parent.postMessage({type:'gik:clo
 function escapeMenu(){if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
   else if(embedded&&(state==='title'||state==='end'))exitGame();else return false;return true;}
 // The board is fetched ahead too (it is cached at the edge), so even a first look rarely waits.
-if(!RPMODE){loadConfig();getBoard().catch(()=>{});count('visit');}
+if(!RPMODE){loadConfig().then(()=>{if(state==='title')titleSignin();});getBoard().catch(()=>{});count('visit');}
 addEventListener('pagehide',()=>{if(mode==='monsoon')save();});
 
 /* ---------------- LOOP ---------------- */

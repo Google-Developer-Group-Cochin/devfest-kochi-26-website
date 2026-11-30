@@ -59,6 +59,7 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
           <div className="ctl tc">DRAG LEFT SIDE TO RUN · TAP JUMP (HOLD = HIGHER) · DRAG DOWN + JUMP TO DROP</div>
           <p className="prize" id="prize"></p>
           <div className="links"><button type="button" data-board="">🏆 Leaderboard</button><button type="button" data-unposted="" id="unposted" hidden>▸ Post unposted score</button><button type="button" data-exit="">✕ Back to site</button></div>
+          <div className="signin" id="signin" title="Optional: sign in once and ranked scores post by themselves" hidden />
         </div>
       
         <div id="story" className="panel dimbg">
@@ -101,6 +102,7 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
                 </div>
                 <p className="nb-caption" id="shareCaption" />
                 <button type="button" className="nb-share" id="sendBtn">Share</button>
+                <button type="button" className="nb-text" id="saveBtn" hidden>Download image</button>
                 <button type="button" className="nb-text" id="shareBack">Back</button>
               </div>
             </div>

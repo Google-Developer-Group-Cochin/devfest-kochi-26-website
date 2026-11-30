@@ -1,6 +1,6 @@
 import { googleUser } from "@/lib/google";
 import { body, fail, guard } from "@/lib/http";
-import { allow, claimRun, enabled, isBanned, isOpen, playerCount, restoreRun, runInfo, submit, top } from "@/lib/leaderboard";
+import { allow, claimRun, enabled, isBanned, isOpen, playerCount, record, restoreRun, runInfo, submit, top } from "@/lib/leaderboard";
 import { packRecording, readRecording } from "@/lib/recording";
 import { LIMITS, MIN_SECONDS, scoreRun } from "@/game/score.mjs";
 
@@ -83,6 +83,7 @@ export async function POST(request: Request) {
       },
         rec ? packRecording(rec) : "",
       );
+      await record(request, "post");
       // The fresh board goes back too, so the player sees themselves without waiting for the edge cache.
       return Response.json({ score, you, key, top: await top(), players: await playerCount() });
     } catch (error) {

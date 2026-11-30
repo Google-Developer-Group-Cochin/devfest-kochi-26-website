@@ -873,7 +873,7 @@ const ICONS={board:'M1 5h2v4H1z M4 2h2v7H4z M7 4h2v5H7z',again:'M3 1h4v1h1v1h1v3
 const ico=n=>`<svg class="nb-ic" viewBox="0 0 10 10" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 /* A Chaya finish is dared into Monsoon, the ranked game: that is the main button, and sharing steps back to a link. */
 const monsoonDare=deaths=>`<div class="nb-dare"><h3>Chaya mode? That was the warm-up.</h3><p>${deaths?`Checkpoints rescued you ${deaths===1?'once':deaths+' times'}.`:'Not a scratch, with checkpoints.'} In Monsoon, one slip restarts the whole stop${CFG&&!CFG.open?'.':', and only Monsoon gets you on the leaderboard.'}</p></div><button class="nb-share" id="monsoonBtn">Prove it in Monsoon</button>`;
-function showEnd(){state='end';if(RP){RP.finish();return;}G.final=recOut();store.del('gik_prog');const ranked=mode==='monsoon',score=ranked?points(true):0;const bk='gik_best_'+mode,best=store.get(bk,null);const nb=!best||G.time<best;if(nb)store.set(bk,G.time);
+function showEnd(){state='end';if(RP){RP.finish();return;}count('finish');G.final=recOut();store.del('gik_prog');const ranked=mode==='monsoon',score=ranked?points(true):0;const bk='gik_best_'+mode,best=store.get(bk,null);const nb=!best||G.time<best;if(nb)store.set(bk,G.time);
   $('endBody').innerHTML=`<div class="nb-cols"><div class="nb-main"><p class="nb-kicker"><span class="ml">അടിപൊളി!</span> · Keynote saved</p>
   ${scoreTop(ranked?scoreText(score):fmtL(G.time),`${ranked?'points':'Chaya mode'} · ${rank()}`)}
   ${statRow([[nb?'Best time':'Time',fmtL(G.time)],['Deaths',G.deaths],['Chips',`${G.chips}/${TOTALS.o}`],['Gems',`${G.gems}/${TOTALS.g}`]])}
@@ -884,7 +884,7 @@ function showEnd(){state='end';if(RP){RP.finish();return;}G.final=recOut();store
   $('againBtn').onclick=()=>toTitle();
   // Straight to the last page of the story: they have just read it.
   if(!ranked)$('monsoonBtn').onclick=()=>{audioInit();newGame('monsoon');storyI=STORY.length-1;showStory();};}
-function newGame(m){mode=m;G={time:0,deaths:0,chips:0,gems:0,stomps:0,keys:0,n:0,seed:Math.random()*4294967296>>>0,rec:null};if(m==='monsoon')registerRun(G);startStory();}
+function newGame(m){mode=m;G={time:0,deaths:0,chips:0,gems:0,stomps:0,keys:0,n:0,seed:Math.random()*4294967296>>>0,rec:null};if(m==='monsoon')registerRun(G);else count('casual');startStory();}
 function continueGame(){const s=store.get('gik_prog',null);if(!s||s.z==null)return;mode=s.mode;
   // A run saved before recordings existed carries on without one; its score can still be posted but not replayed.
   const recorded=s.run&&s.rec&&s.rec.v===1&&Array.isArray(s.rec.segs)&&Number.isInteger(s.n)&&typeof s.seed==='number';
@@ -907,6 +907,9 @@ function points(finished){return scoreRun({chips:G.chips,gems:G.gems,stomps:G.st
 async function api(path,body){const fail=(m,status)=>Object.assign(new Error(m||'The leaderboard is unreachable.'),{status});
   let r;try{r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);}catch(e){throw fail('',0);}
   const j=await r.json().catch(()=>({}));if(!r.ok)throw fail(j.error,r.status);return j;}
+
+// Counts for the organisers (the game opened, a casual run, a run finished). Replays never count; failures are ignored.
+function count(event){if(RPMODE)return;fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event}),keepalive:true}).catch(()=>{});}
 
 // Set by the server: the Google client id and when the board closes. null while the leaderboard is offline.
 let CFG=null;
@@ -1032,7 +1035,7 @@ function exitGame(){if(mode==='monsoon')save();parent.postMessage({type:'gik:clo
 function escapeMenu(){if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
   else if(embedded&&(state==='title'||state==='end'))exitGame();else return false;return true;}
 // The board is fetched ahead too (it is cached at the edge), so even a first look rarely waits.
-if(!RPMODE){loadConfig();getBoard().catch(()=>{});}
+if(!RPMODE){loadConfig();getBoard().catch(()=>{});count('visit');}
 addEventListener('pagehide',()=>{if(mode==='monsoon')save();});
 
 /* ---------------- LOOP ---------------- */

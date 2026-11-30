@@ -33,6 +33,77 @@ type Result = { error?: string | null; finished?: boolean; steps?: number; end?:
 type Watcher = { speed: number; paused: boolean; done: boolean; end: number; readonly step: number; result(): Result };
 type Game = { check(rec: unknown, seed: number): Promise<Result>; watch(rec: unknown, seed: number, speed: number): Watcher };
 
+type Counts = Record<"visit" | "casual" | "start" | "finish" | "post", number>;
+type Stats = { totals: Counts; unique: Counts; days: { day: string; counts: Counts }[] };
+const COLUMNS: [keyof Counts, string][] = [
+  ["visit", "Opened"],
+  ["casual", "Casual runs"],
+  ["start", "Ranked runs"],
+  ["finish", "Finished"],
+  ["post", "Posted"],
+];
+
+/** How many opened the game and how far they got. Unique is an estimate by internet address, so a venue on one
+    Wi-Fi counts as one. */
+function StatsTable({ stats }: { stats: Stats }) {
+  const cell = "border-b-2 border-ink/15 px-3 py-1.5 text-right tabular-nums";
+  const head = "border-b-2 border-ink px-3 py-1.5 text-left";
+  return (
+    <details className="ink-border mt-6 rounded-2xl bg-white p-4" open>
+      <summary className="cursor-pointer text-lg font-bold">
+        Players: {stats.totals.visit} opened the game · {stats.totals.start + stats.totals.casual} runs started · {stats.totals.finish} finished ·{" "}
+        {stats.totals.post} posted
+      </summary>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[32rem] border-collapse text-sm">
+          <thead>
+            <tr>
+              <th className={head}>Day (IST)</th>
+              {COLUMNS.map(([k, label]) => (
+                <th key={k} className={`${head} text-right`}>
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="font-bold">
+              <td className={`${cell} text-left`}>All time</td>
+              {COLUMNS.map(([k]) => (
+                <td key={k} className={cell}>
+                  {stats.totals[k]}
+                </td>
+              ))}
+            </tr>
+            <tr className="text-ink-soft">
+              <td className={`${cell} text-left`}>Unique (about)</td>
+              {COLUMNS.map(([k]) => (
+                <td key={k} className={cell}>
+                  {stats.unique[k]}
+                </td>
+              ))}
+            </tr>
+            {stats.days.map(({ day, counts }) => (
+              <tr key={day}>
+                <td className={`${cell} text-left font-mono`}>{day}</td>
+                {COLUMNS.map(([k]) => (
+                  <td key={k} className={cell}>
+                    {counts[k]}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-sm text-ink-soft">
+        Counted since this was added, so earlier play isn&apos;t included. Ranked runs need the leaderboard; casual is the other mode. Unique is
+        estimated by internet address, so people sharing one Wi-Fi count once.
+      </p>
+    </details>
+  );
+}
+
 type Check = { status: "running" } | { status: "match" } | { status: "mismatch"; why: string[] } | { status: "unchecked"; why: string };
 
 // Times are shown and entered in Kochi time, whatever the organiser's device is set to.
@@ -203,7 +274,7 @@ function WatchReplay({ replay, onClose }: { replay: Replay; onClose: () => void 
 
 export default function OrganiserBoard() {
   const [key, setKey] = useState("");
-  const [data, setData] = useState<{ closesAt: string; open: boolean; players: Player[] } | null>(null);
+  const [data, setData] = useState<{ closesAt: string; open: boolean; players: Player[]; stats?: Stats } | null>(null);
   const [closes, setCloses] = useState("");
   const [find, setFind] = useState("");
   const [message, setMessage] = useState("");
@@ -358,6 +429,8 @@ export default function OrganiserBoard() {
           <p className="mt-1 text-sm text-ink-soft">
             {data.open ? "Open until" : "Closed"} {when(data.closesAt)}.
           </p>
+
+          {data.stats && <StatsTable stats={data.stats} />}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button type="button" disabled={checking || !top.length} onClick={checkTop} className={button}>

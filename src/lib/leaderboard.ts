@@ -22,6 +22,8 @@ const PLAYERS = `${prefix}:players`; // hash: account id -> Entry as JSON, and r
 const KEYS = `${prefix}:keys`; // hash: the random code a device got when it posted -> account id
 const BANNED = `${prefix}:banned`; // set of account ids removed by organisers
 const CLOSES = `${prefix}:closes`; // the organisers' closing time, if they set one
+const STATS = `${prefix}:stats`; // hash: event -> total, and event:YYYY-MM-DD (Kochi date) -> that day's count
+const uniqKey = (event: StatEvent) => `${prefix}:uniq:${event}`; // HyperLogLog: about how many addresses did it
 const runKey = (id: string) => `${prefix}:run:${id}`;
 // Kept in PLAYERS so it is written with the entry in one command and expires with it.
 const recField = (player: string) => `rec:${player}`;
@@ -53,6 +55,18 @@ async function redis<T = unknown>(...command: (string | number)[]): Promise<T> {
   const body = (await res.json()) as { result?: T; error?: string };
   if (!res.ok || body.error) throw new Error(`Redis: ${body.error ?? res.status}`);
   return body.result as T;
+}
+
+/** Several commands in one request. A command that fails comes back as an error object in its place. */
+async function pipeline(commands: (string | number)[][]) {
+  const res = await fetch(`${url}/pipeline`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(commands),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Redis: ${res.status}`);
+  return ((await res.json()) as { result?: unknown; error?: string }[]).map((r) => r.result);
 }
 
 // Rate limits count by address. Only a hash of it is used, in keys that expire within a day.
@@ -112,7 +126,7 @@ async function expireData() {
   const at = Math.floor((await closesAt()) / 1000) + KEEP_SECONDS;
   // A closing time far in the past must not wipe the board the moment it is saved.
   if (at * 1000 <= Date.now()) return;
-  await Promise.all([SCORES, PLAYERS, KEYS, BANNED].map((key) => redis("EXPIREAT", key, at)));
+  await Promise.all([SCORES, PLAYERS, KEYS, BANNED, STATS, ...EVENTS.map(uniqKey)].map((key) => redis("EXPIREAT", key, at)));
 }
 
 /** A run is registered when it starts, so a score can be checked against how long ago that was. It also gets the
@@ -225,4 +239,47 @@ export async function disqualify(id: string) {
   await Promise.all([redis("ZREM", SCORES, id), redis("HDEL", PLAYERS, id, recField(id))]);
   await expireData();
   return true;
+}
+
+/* Counts for organisers: how many open the game and how far they get. Only totals are kept, and the unique counts are
+   HyperLogLogs of the hashed address, which estimate how many there were but can't be turned back into addresses. */
+export const EVENTS = ["visit", "casual", "start", "finish", "post"] as const;
+export type StatEvent = (typeof EVENTS)[number];
+export const isEvent = (value: unknown): value is StatEvent => EVENTS.includes(value as StatEvent);
+
+const kochiDay = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+
+/** Counts an event. Never throws: a count that fails mustn't stop a run or a post. */
+export async function record(request: Request, event: StatEvent) {
+  try {
+    await pipeline([
+      ["HINCRBY", STATS, event, 1],
+      ["HINCRBY", STATS, `${event}:${kochiDay()}`, 1],
+      ["PFADD", uniqKey(event), address(request)],
+    ]);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+export type Stats = { totals: Record<StatEvent, number>; unique: Record<StatEvent, number>; days: { day: string; counts: Record<StatEvent, number> }[] };
+
+/** Totals, unique addresses and each day's counts, newest day first. */
+export async function stats(): Promise<Stats> {
+  const [flat, ...uniq] = (await pipeline([["HGETALL", STATS], ...EVENTS.map((e) => ["PFCOUNT", uniqKey(e)])])) as [string[], ...number[]];
+  const zero = () => Object.fromEntries(EVENTS.map((e) => [e, 0])) as Record<StatEvent, number>;
+  const totals = zero();
+  const days = new Map<string, Record<StatEvent, number>>();
+  for (let i = 0; i < (flat?.length ?? 0); i += 2) {
+    const [event, day] = flat[i].split(":") as [StatEvent, string?];
+    if (!isEvent(event)) continue;
+    const n = Number(flat[i + 1]);
+    if (day) {
+      if (!days.has(day)) days.set(day, zero());
+      days.get(day)![event] = n;
+    } else totals[event] = n;
+  }
+  const unique = zero();
+  EVENTS.forEach((e, i) => (unique[e] = Number(uniq[i] ?? 0)));
+  return { totals, unique, days: [...days].sort((a, b) => b[0].localeCompare(a[0])).map(([day, counts]) => ({ day, counts })) };
 }

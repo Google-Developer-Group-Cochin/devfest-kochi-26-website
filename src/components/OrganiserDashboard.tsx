@@ -2,6 +2,9 @@
 
 import type { Insights, Stats } from "@/lib/leaderboard";
 
+// The game's six stops, in order (LEVELS in src/game/engine.js).
+const STOP_NAMES = ["Fort Kochi Shore", "Vembanad Backwaters", "Munnar Tea Hills", "Mattancherry Spice Lanes", "Metro to Infopark", "Main Stage, Infopark"];
+
 const n = (v: number) => Math.round(v).toLocaleString("en-IN");
 const one = (v: number) => (Number.isInteger(v) ? n(v) : v.toLocaleString("en-IN", { maximumFractionDigits: 1 }));
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -144,6 +147,7 @@ export default function OrganiserDashboard({ insights: x, stats, open, closesAt 
                 { label: "Started a run", value: started, sub: `${n(t.start)} ranked · ${n(t.unranked ?? 0)} unranked · ${n(t.casual)} casual` },
                 { label: "Signed in with Google", value: t.signin ?? 0, sub: `${n(u.signin ?? 0)} unique` },
                 { label: "Finished a run", value: t.finish, sub: `${n(u.finish)} unique` },
+                { label: "Left a run unfinished", value: t.quit ?? 0, sub: `${n(u.quit ?? 0)} unique` },
                 { label: "Posted a score", value: t.post, sub: `${n(u.post)} unique` },
               ]}
             />
@@ -242,6 +246,37 @@ export default function OrganiserDashboard({ insights: x, stats, open, closesAt 
           />
         </Card>
       </div>
+
+      {stats?.quits && (
+        <Card title="Where people quit" note="Runs left before the finish (quit to title, back to site or closed tab), by the furthest stop reached. Counted since 30 Nov; nothing here is ranked.">
+          <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+            {(
+              [
+                ["monsoon", "Monsoon (ranked)"],
+                ["chaya", "Chaya (casual)"],
+              ] as const
+            ).map(([mode, label]) => {
+              const q = stats.quits[mode];
+              const total = q.stops.reduce((a, b) => a + b, 0);
+              return (
+                <div key={mode}>
+                  <p className="mb-3 flex justify-between text-sm">
+                    <strong>{label}</strong>
+                    <span className="text-ink-soft">
+                      {n(total)} left{mode === "monsoon" && total ? ` · average score ${n(q.score / total)}` : ""}
+                    </span>
+                  </p>
+                  {total ? (
+                    <Rows of={total} data={q.stops.map((v, i) => ({ label: `${i + 1}. ${STOP_NAMES[i]}`, value: v }))} />
+                  ) : (
+                    <p className="text-ink-soft">None yet.</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       <Card title="Where players come from" note="Email domain of each player's Google account.">
         {topDomains.length ? (

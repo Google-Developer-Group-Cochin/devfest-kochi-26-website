@@ -473,6 +473,7 @@ const retry=()=>{IN.kill=1;};
 addEventListener('keydown',e=>{if(RPMODE)return;if(e.target.closest?.('form')){if(e.code==='Escape'){e.preventDefault();e.target.blur();}return;}audioInit();
   // outside play, a focused button or link keeps its normal Enter / Space
   if(state!=='play'&&(e.code==='Space'||e.code==='Enter')&&e.target.closest?.('button,a'))return;
+  if(!$('signpop').hidden){if(e.code==='Escape'||e.code==='Enter'||e.code==='Space'){e.preventDefault();closeSignPopup();}return;}
   if(e.code==='Escape'&&!e.repeat&&escapeMenu()){e.preventDefault();return;}
   if(e.code==='Escape'||e.code==='KeyP'){if(state==='play')pauseGame();else if(state==='pause')resume();e.preventDefault();return;}
   if(state!=='play'){if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat)advance();}return;}
@@ -484,7 +485,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(state==='play'
 function canFull(){const el=document.documentElement;return !!(el.requestFullscreen||el.webkitRequestFullscreen);}
 function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
 function goFull(){if(RPMODE||!isTouch||isFull()||!canFull())return;const el=document.documentElement;try{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});const lock=()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}};if(p&&p.then)p.then(lock,()=>{});else lock();}catch(e){}}
-document.addEventListener('pointerdown',e=>{if(state!=='end'&&!e.target.closest('a,input,[data-exit],#board,#signin'))goFull();},true);
+document.addEventListener('pointerdown',e=>{if(state!=='end'&&!e.target.closest('a,input,[data-exit],#board,#signin,#signpop'))goFull();},true);
 $('fsBtn').onclick=()=>goFull();if(!canFull())$('fsBtn').style.display='none';
 if(isTouch)document.body.classList.add('touch');
 function haptic(ms){if(isTouch&&navigator.vibrate)try{navigator.vibrate(ms);}catch(e){}}
@@ -952,6 +953,17 @@ function titleSignin(){const box=$('signin');if(RPMODE||!CFG?.open||!CFG.clientI
   box.innerHTML='<div></div>';
   loadGis().then(()=>{if(state!=='title'||signedIn()||!box.firstChild)return;onCredential=t=>{cred=t;titleSignin();};
     google.accounts.id.renderButton(box.firstChild,{theme:'filled_black',size:'small',text:'signin',shape:'pill'});},()=>{box.hidden=true;});}
+/* On a visit's first title screen, a popup offers the same sign-in once. Closing it, or Esc, just continues; the
+   small line under the title stays for later. */
+let popped=false;
+function signPopup(){if(popped||RPMODE||state!=='title'||!CFG?.open||!CFG.clientId||signedIn())return;popped=true;
+  const pop=$('signpop'),box=$('signpopBtn');
+  loadGis().then(()=>{if(state!=='title'||signedIn())return;pop.hidden=false;box.textContent='';
+    onCredential=t=>{cred=t;closeSignPopup();};
+    google.accounts.id.renderButton(box,{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',width:240});
+    $('signpopNo').focus();},()=>{});}
+function closeSignPopup(){const pop=$('signpop');if(pop.hidden)return false;pop.hidden=true;titleSignin();return true;}
+for(const id of ['signpopNo','signpopX'])$(id).onclick=closeSignPopup;
 
 /* A finished run is kept on this device until it's posted, so bad Wi-Fi or a closed tab doesn't lose it. */
 function keepPending(score){const p={run:G.run,time:G.time,deaths:G.deaths,chips:G.chips,gems:G.gems,stomps:G.stomps,score,rec:G.final||null};
@@ -1053,7 +1065,7 @@ function exitGame(){countQuit();if(mode==='monsoon')save();parent.postMessage({t
 function escapeMenu(){if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
   else if(embedded&&(state==='title'||state==='end'))exitGame();else return false;return true;}
 // The board is fetched ahead too (it is cached at the edge), so even a first look rarely waits.
-if(!RPMODE){loadConfig().then(()=>{if(state==='title')titleSignin();});getBoard().catch(()=>{});count('visit');}
+if(!RPMODE){loadConfig().then(()=>{if(state==='title'){titleSignin();signPopup();}});getBoard().catch(()=>{});count('visit');}
 addEventListener('pagehide',()=>{countQuit();if(mode==='monsoon')save();});
 
 /* ---------------- LOOP ---------------- */

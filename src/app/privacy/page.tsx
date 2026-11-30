@@ -73,7 +73,7 @@ export default function Privacy() {
         <li>Google Analytics counts visits to the website and uses cookies. Your browser settings or a content blocker can turn it off.</li>
       </ul>
       <p className="mt-3">
-        To stop abuse, the server counts requests using a scrambled (hashed) form of your internet address, which expires within a day.
+        To stop abuse, the server counts requests using a scrambled (hashed) form of your internet address, which expires within a day. The same scrambled address feeds an estimate of how many different people played; the estimate can&apos;t be turned back into addresses and is deleted with the leaderboard.
       </p>
     </main>
   );

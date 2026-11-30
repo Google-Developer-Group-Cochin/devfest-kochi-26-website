@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { body, fail, guard } from "@/lib/http";
-import { allow, closesAt, disqualify, enabled, organiserList, replays, setClosesAt } from "@/lib/leaderboard";
+import { allow, closesAt, disqualify, enabled, organiserList, replays, setClosesAt, stats } from "@/lib/leaderboard";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
@@ -24,6 +24,6 @@ export async function POST(request: Request) {
       if (value !== null && !dated) return fail("That isn't a date with a time zone.");
       await setClosesAt(value === null ? null : new Date(value as string).toISOString());
     }
-    return Response.json({ closesAt: new Date(await closesAt()).toISOString(), players: await organiserList() }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ closesAt: new Date(await closesAt()).toISOString(), players: await organiserList(), stats: await stats() }, { headers: { "Cache-Control": "no-store" } });
   });
 }

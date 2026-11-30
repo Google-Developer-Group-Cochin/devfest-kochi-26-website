@@ -150,7 +150,11 @@ body.replay #touch,body.replay #pauseBtn,body.replay #rotate{display:none!import
 .fine{font-family:var(--gik-mono);font-size:calc(var(--u)*4);line-height:1.5;color:var(--dim);margin-top:calc(var(--u)*2)}
 .fine a{color:inherit}
 #gbtn{display:flex;margin:calc(var(--u)*2) 0;min-height:40px;color-scheme:light}
-#rankForm[hidden],#gbtn[hidden],.links [hidden]{display:none}
+#rankForm[hidden],#gbtn[hidden],.links [hidden],#signin[hidden],#saveBtn[hidden]{display:none}
+/* The title screen's sign-in: optional, so it stays small and quiet. */
+.signin{display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*3);min-height:24px;margin-top:calc(var(--u)*4);font-family:var(--gik-mono);font-size:max(11px,calc(var(--u)*4));color:var(--dim)}
+.signin button{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.signin button:hover,.signin button:focus-visible{color:var(--yel);outline:none}
 /* Finish and pause screens: no box, the text sits on the dimmed game. */
 #pause.show,#end.show{text-align:left}
 #end.show{background:rgba(12,8,20,.93)}

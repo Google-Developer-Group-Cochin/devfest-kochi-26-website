@@ -1,9 +1,10 @@
 import { body, fail, guard } from "@/lib/http";
 import { allow, enabled, isEvent, record } from "@/lib/leaderboard";
 
-// Only what the browser alone knows: the game opened, a casual run started, a run reached the end.
+// Only what the browser alone knows: the game opened, a casual run started, a ranked run that couldn't be registered,
+// a Google sign-in, a run reached the end.
 // Ranked starts and posts are counted by the routes that handle them.
-const FROM_BROWSER = new Set(["visit", "casual", "finish"]);
+const FROM_BROWSER = new Set(["visit", "casual", "unranked", "signin", "finish"]);
 
 /** Counts a game event for the organisers' numbers. */
 export async function POST(request: Request) {

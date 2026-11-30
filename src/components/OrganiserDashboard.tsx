@@ -94,7 +94,7 @@ function Rows({ data, of }: { data: { label: string; value: number; sub?: string
 export default function OrganiserDashboard({ insights: x, stats, open, closesAt }: { insights: Insights; stats?: Stats; open: boolean; closesAt: string }) {
   const t = stats?.totals;
   const u = stats?.unique;
-  const started = t ? t.start + t.casual : 0;
+  const started = t ? t.start + t.casual + (t.unranked ?? 0) : 0;
   const since = x.firstStart ? new Date(x.firstStart).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) : null;
   const closes = new Date(closesAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
@@ -141,7 +141,8 @@ export default function OrganiserDashboard({ insights: x, stats, open, closesAt 
               of={t.visit}
               data={[
                 { label: "Opened the game", value: t.visit, sub: `${n(u.visit)} unique` },
-                { label: "Started a run", value: started, sub: `${n(t.start)} ranked · ${n(t.casual)} casual` },
+                { label: "Started a run", value: started, sub: `${n(t.start)} ranked · ${n(t.unranked ?? 0)} unranked · ${n(t.casual)} casual` },
+                { label: "Signed in with Google", value: t.signin ?? 0, sub: `${n(u.signin ?? 0)} unique` },
                 { label: "Finished a run", value: t.finish, sub: `${n(u.finish)} unique` },
                 { label: "Posted a score", value: t.post, sub: `${n(u.post)} unique` },
               ]}

@@ -243,7 +243,7 @@ export async function disqualify(id: string) {
 
 /* Counts for organisers: how many open the game and how far they get. Only totals are kept, and the unique counts are
    HyperLogLogs of the hashed address, which estimate how many there were but can't be turned back into addresses. */
-export const EVENTS = ["visit", "casual", "start", "finish", "post"] as const;
+export const EVENTS = ["visit", "casual", "start", "unranked", "signin", "finish", "post"] as const;
 export type StatEvent = (typeof EVENTS)[number];
 export const isEvent = (value: unknown): value is StatEvent => EVENTS.includes(value as StatEvent);
 

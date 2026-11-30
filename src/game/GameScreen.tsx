@@ -56,7 +56,8 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
           </div>
           <button type="button" id="cont" style={{ display: "none" }}></button>
           <div className="ctl kb">← → MOVE · SPACE JUMP · SHIFT DASH · ↓+JUMP DROP · ESC PAUSE</div>
-          <div className="ctl tc">DRAG LEFT SIDE TO RUN · TAP JUMP (HOLD = HIGHER) · DRAG DOWN + JUMP TO DROP</div>
+          <div className="ctl tc" id="ctlTouch">DRAG LEFT SIDE TO RUN · TAP JUMP (HOLD = HIGHER) · DRAG DOWN + JUMP TO DROP</div>
+          <div className="ctl tc ctlpick" role="group" aria-label="Touch controls">CONTROLS <button type="button" data-ctrl="stick" aria-pressed="true">Joystick</button><button type="button" data-ctrl="arrows" aria-pressed="false">Arrows</button></div>
           <p className="prize" id="prize"></p>
           <div className="links"><button type="button" data-board="">🏆 Leaderboard</button><button type="button" data-unposted="" id="unposted" hidden>▸ Post unposted score</button><button type="button" data-exit="">✕ Back to site</button></div>
           <div className="signin" id="signin" title="Optional: sign in once and ranked scores post by themselves" hidden />
@@ -91,6 +92,7 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
               <button type="button" data-act="retry">Retry checkpoint</button>
               <button type="button" data-act="restart">Restart this stop</button>
               <button type="button" data-act="sound" id="sndBtn">Sound: on</button>
+              <button type="button" data-act="ctrl" id="ctrlBtn" className="tc">Controls: joystick</button>
               <button type="button" data-act="full">Fullscreen</button>
               <button type="button" data-act="quit">Quit to title</button>
               <button type="button" data-exit="">Back to site</button>
@@ -120,7 +122,7 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
         <div id="board" className="panel dimbg"><div className="card"><div className="tag" id="boardTag">MONSOON MODE</div><h3 style={{ marginTop: "calc(var(--u)*3)" }}>Leaderboard</h3><div id="boardScroll"><table id="boardList" /></div><div id="boardMe" hidden><b id="meRank" /><span><span id="meName" /><small id="meGap" /></span><i id="mePoints" /></div><div id="boardMsg" className="next" /><div className="boardEnd"><button type="button" className="nb-share" id="boardShare" hidden>Challenge friends</button><div className="links"><button type="button" id="boardBack">◂ Back</button></div></div></div></div>
       
         <div id="touch">
-          <div id="stick"><div id="stBase" /><div id="stKnob" /><div id="stHint">◀ DRAG ▶</div></div>
+          <div id="stick"><div id="stBase" /><div id="stKnob" /><i className="d" data-k="d">▼</i><i className="l" data-k="l">◀</i><i className="r" data-k="r">▶</i><div id="stHint">◀ DRAG ▶</div></div>
           <button type="button" id="bX" className="hide" data-k="x">DASH</button>
           <button type="button" id="bJ" data-k="j">JUMP</button>
         </div>

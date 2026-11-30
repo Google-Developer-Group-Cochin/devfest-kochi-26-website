@@ -489,16 +489,41 @@ document.addEventListener('pointerdown',e=>{if(state!=='end'&&!e.target.closest(
 $('fsBtn').onclick=()=>goFull();if(!canFull())$('fsBtn').style.display='none';
 if(isTouch)document.body.classList.add('touch');
 function haptic(ms){if(isTouch&&navigator.vibrate)try{navigator.vibrate(ms);}catch(e){}}
-/* floating stick on the left half */
-const stEl=$('stick'),ST={id:null,ox:0,oy:0};
-function setK(k,on){if(on&&!keys[k]){if(state==='play')press(k);else keys[k]=true;}else if(!on&&keys[k])release(k);}
-function placeStick(bx,by,kx,ky){if(bx==null){const H=stEl.getBoundingClientRect().height||$('wrap').clientHeight*.78;bx=64*UU;by=H-60*UU;kx=bx;ky=by;}
+/* Left-side controls on touch, the player's choice (title screen and pause menu): a floating stick on the left half,
+   or an arrow pad, bottom-left. Both only set the same l / r / d keys, so recordings and scores don't change. */
+const stEl=$('stick'),ST={id:null,ox:0,oy:0},padB={l:stEl.querySelector('.l'),r:stEl.querySelector('.r'),d:stEl.querySelector('.d')};
+let CTRL=store.get('gik_ctrl','stick')==='arrows'?'arrows':'stick';
+const isPad=()=>CTRL==='arrows';
+function setK(k,on){padB[k].classList.toggle('on',on&&isPad());if(on&&!keys[k]){if(state==='play')press(k);else keys[k]=true;}else if(!on&&keys[k])release(k);}
+function placeStick(bx,by,kx,ky){if(isPad())return;if(bx==null){const H=stEl.getBoundingClientRect().height||$('wrap').clientHeight*.78;bx=64*UU;by=H-60*UU;kx=bx;ky=by;}
   $('stBase').style.left=bx+'px';$('stBase').style.top=by+'px';$('stKnob').style.left=kx+'px';$('stKnob').style.top=ky+'px';$('stHint').style.left=bx+'px';$('stHint').style.top=(by+46*UU)+'px';}
-function stMove(e){const r=stEl.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,R=28*UU;let dx=x-ST.ox,dy=y-ST.oy;const d=Math.hypot(dx,dy);
+function stMove(e){if(isPad())return padMove(e);const r=stEl.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,R=28*UU;let dx=x-ST.ox,dy=y-ST.oy;const d=Math.hypot(dx,dy);
   if(d>R){ST.ox=x-dx/d*R;ST.oy=y-dy/d*R;dx=x-ST.ox;dy=y-ST.oy;}
   const th=6*UU;setK('r',dx>th);setK('l',dx<-th);setK('d',dy>R*.55&&dy>Math.abs(dx)*.8);placeStick(ST.ox,ST.oy,ST.ox+dx,ST.oy+dy);}
-function stEnd(e){if(e&&e.pointerId!==ST.id)return;ST.id=null;stEl.classList.remove('on');for(const k of['l','r','d'])if(keys[k])release(k);placeStick();}
-stEl.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();if(ST.id!==null)return;ST.id=e.pointerId;try{stEl.setPointerCapture(e.pointerId);}catch(_){}const r=stEl.getBoundingClientRect();ST.ox=e.clientX-r.left;ST.oy=e.clientY-r.top;stEl.classList.add('on','used');stMove(e);});
+// One pointer across the whole pad: the thumb slides between ◀ and ▶ without lifting. ▼ sits above, between them.
+function padMove(e){const x=e.clientX,y=e.clientY,dr=padB.d.getBoundingClientRect(),lr=padB.l.getBoundingClientRect(),rr=padB.r.getBoundingClientRect(),pad=6*UU;
+  const k=x>=dr.left-pad&&x<=dr.right+pad&&y<=dr.bottom+pad*.5?'d':x<(lr.right+rr.left)/2?'l':'r';
+  for(const q of['l','r','d'])setK(q,q===k);}
+function stEnd(e){if(e&&e.pointerId!==ST.id)return;ST.id=null;stEl.classList.remove('on');for(const k of['l','r','d'])setK(k,false);placeStick();}
+stEl.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();if(ST.id!==null)return;ST.id=e.pointerId;try{stEl.setPointerCapture(e.pointerId);}catch(_){}
+  const r=stEl.getBoundingClientRect();ST.ox=e.clientX-r.left;ST.oy=e.clientY-r.top;stEl.classList.add('used');if(!isPad())stEl.classList.add('on');stMove(e);if(isPad()&&state==='play')haptic(6);});
+const CTRL_TEXT={stick:'DRAG LEFT SIDE TO RUN · TAP JUMP (HOLD = HIGHER) · DRAG DOWN + JUMP TO DROP',arrows:'HOLD ◀ ▶ TO RUN · TAP JUMP (HOLD = HIGHER) · ▼ + JUMP TO DROP'};
+// Switching lets go of anything held, so nobody is left running, and swaps the control on the spot.
+function setCtrl(c,keep=true){CTRL=c==='arrows'?'arrows':'stick';if(keep)store.set('gik_ctrl',CTRL);
+  if(ST.id!==null){try{stEl.releasePointerCapture(ST.id);}catch(_){}}ST.id=null;for(const k of['l','r','d'])setK(k,false);
+  stEl.classList.remove('on','used');stEl.classList.toggle('pad',isPad());$('stHint').textContent=isPad()?'SLIDE ◀ ▶ TO RUN':'◀ DRAG ▶';
+  $('ctlTouch').textContent=CTRL_TEXT[CTRL];
+  for(const b of document.querySelectorAll('[data-ctrl]'))b.classList.toggle('cur',b.dataset.ctrl===CTRL);
+  $('ctrlBtn').textContent=isPad()?'Controls: arrows':'Controls: joystick';
+  $('stHint').style.left=$('stHint').style.top='';placeStick();}
+/* The full-screen controls picker: both side by side, tap one. Touch players see it before their first run, and it
+   opens from the title screen's Controls link and the pause menu. */
+let ctrlThen=null,ctrlBack=null;
+function openCtrl(then,back){ctrlThen=then;ctrlBack=back||then;for(const b of document.querySelectorAll('[data-ctrl]'))b.classList.toggle('cur',b.dataset.ctrl===CTRL);show('ctrlP');}
+function closeCtrl(f){ctrlThen=ctrlBack=null;f?.();}
+for(const b of document.querySelectorAll('[data-ctrl]'))b.onclick=()=>{audioInit();setCtrl(b.dataset.ctrl);closeCtrl(ctrlThen);};
+const ctrlChosen=()=>store.get('gik_ctrl',null)!==null;
+$('ctrlLink').onclick=()=>openCtrl(()=>show('title'));
 stEl.addEventListener('pointermove',e=>{if(e.pointerId===ST.id)stMove(e);});
 stEl.addEventListener('pointerup',stEnd);stEl.addEventListener('pointercancel',stEnd);
 for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
@@ -738,10 +763,11 @@ function hud(){const z=W.zones[W.zi],zg=W.items.filter(i=>i.k==='gem'&&i.z===W.z
   if(hudCache.n!==v.n){$('hNum').textContent=v.n;$('hName').textContent=z.L.name;$('hMl').textContent=z.L.ml;}
   if(hudCache.c!==v.c)$('hChips').textContent=v.c;if(hudCache.g!==v.g)$('hGems').textContent=v.g;if(hudCache.d!==v.d)$('hDeaths').textContent=v.d;if(hudCache.t!==v.t)$('hTime').textContent=v.t;hudCache=v;}
 let bubbleCur=null;
-function touchText(t){if(!isTouch||!t)return t;return t.replace('<code>← →</code> to run, <code>SPACE</code> to jump','drag the <code>left side</code> to run, tap <code>JUMP</code> to jump').replace('Press <code>SHIFT</code> / <code>X</code> to dash','Tap <code>DASH</code> to dash').replace('Press SHIFT or X to dash','Tap DASH to dash').replace('Hold toward a wall','Hold the stick toward a wall');}
+function touchText(t){if(!isTouch||!t)return t;const pad=isPad();
+  return t.replace('<code>← →</code> to run, <code>SPACE</code> to jump',pad?'hold <code>◀ ▶</code> to run, tap <code>JUMP</code> to jump':'drag the <code>left side</code> to run, tap <code>JUMP</code> to jump').replace('Press <code>SHIFT</code> / <code>X</code> to dash','Tap <code>DASH</code> to dash').replace('Press SHIFT or X to dash','Tap DASH to dash').replace('Hold toward a wall',pad?'Hold ◀ or ▶ toward a wall':'Hold the stick toward a wall');}
 function setBubble(t){t=touchText(t);if(t===bubbleCur)return;bubbleCur=t;const b=$('bubble');if(t){$('bubbleTxt').innerHTML=t;b.classList.add('show');}else b.classList.remove('show');}
 function show(id){document.activeElement?.blur?.();if(id===null)requestAnimationFrame(()=>{if(ST.id===null)placeStick();});if(id!==null)for(const b of ['zban','kban'])$(b).classList.remove('go');for(const p of document.querySelectorAll('.panel'))p.classList.toggle('show',p.id===id);$('hud').classList.toggle('show',id===null||id==='pause');$('touch').classList.toggle('show',isTouch&&id===null);if(id!==null)setBubble(null);}
-function clearKeys(){for(const k in keys)keys[k]=false;for(const b of document.querySelectorAll('#touch button'))b.classList.remove('on');if(typeof stEnd==='function'){ST.id=null;stEl.classList.remove('on');placeStick();}}
+function clearKeys(){for(const k in keys)keys[k]=false;for(const b of document.querySelectorAll('#touch button'))b.classList.remove('on');if(typeof stEnd==='function'){ST.id=null;stEl.classList.remove('on');for(const k of['l','r','d'])padB[k].classList.remove('on');placeStick();}}
 
 const STORY=["Kochi · Saturday, 5 December 2026 · 11:58 PM\n\nTomorrow is DevFest Kochi. Hundreds of builders, one keynote, and zero room for error.",
  "Ammu, a GDG Cochin volunteer, pushes the final build of the keynote demo: an agent that can Build, Secure and Scale anything you ask.",
@@ -903,11 +929,11 @@ function resume(){state='play';show(null);}
 function toTitle(){state='title';W=loadWorld();placePlayer(W.start);W.cam.x=0;W.cam.y=W.zones[0].ry1*TS-VH;refreshTitle();show('title');}
 function refreshTitle(){titleSignin();$('unposted').hidden=!store.get('gik_pending',null);const s=store.get('gik_prog',null),c=$('cont');if(s&&s.z!=null&&!s.done){c.style.display='';c.textContent=`▸ Continue: ${LEVELS[s.z].name} (${s.mode==='chaya'?'Chaya':'Monsoon · costs a death'})`;}else c.style.display='none';}
 $('cont').onclick=()=>{audioInit();continueGame();};
-for(const b of document.querySelectorAll('.mbtn'))b.onclick=()=>{audioInit();newGame(b.dataset.mode);};
+for(const b of document.querySelectorAll('.mbtn'))b.onclick=()=>{audioInit();const m=b.dataset.mode;if(isTouch&&!ctrlChosen())openCtrl(()=>newGame(m),()=>show('title'));else newGame(m);};
 $('pauseBtn').onclick=()=>pauseGame();
 for(const b of document.querySelectorAll('#pause [data-act]'))b.onclick=()=>{const a=b.dataset.act;
-  if(a==='resume')resume();else if(a==='retry'){resume();retry();}else if(a==='restart'){resume();if(mode==='chaya'){W.cpActive=null;W.resp=W.zones[W.zmax].start;}retry();}else if(a==='sound')setSound(!AU.on);else if(a==='full'){const el=document.documentElement;if(!document.fullscreenElement)(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);else document.exitFullscreen();}else if(a==='quit'){countQuit();toTitle();}};
-setSound(AU.on);
+  if(a==='resume')resume();else if(a==='retry'){resume();retry();}else if(a==='restart'){resume();if(mode==='chaya'){W.cpActive=null;W.resp=W.zones[W.zmax].start;}retry();}else if(a==='sound')setSound(!AU.on);else if(a==='ctrl')openCtrl(()=>show('pause'));else if(a==='full'){const el=document.documentElement;if(!document.fullscreenElement)(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);else document.exitFullscreen();}else if(a==='quit'){countQuit();toTitle();}};
+setSound(AU.on);setCtrl(CTRL,false);
 
 /* ---------------- SCORE + LEADERBOARD ---------------- */
 function points(finished){return scoreRun({chips:G.chips,gems:G.gems,stomps:G.stomps,deaths:G.deaths,time:G.time,finished});}
@@ -1064,7 +1090,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-exit],[dat
   if(b.hasAttribute('data-board'))showBoard();else if(b.hasAttribute('data-unposted'))showUnposted();else if(embedded)exitGame();});
 function exitGame(){countQuit();if(mode==='monsoon')save();parent.postMessage({type:'gik:close'},location.origin);}
 // Escape backs out of menus.
-function escapeMenu(){if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
+function escapeMenu(){if($('ctrlP').classList.contains('show'))closeCtrl(ctrlBack);else if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
   else if(embedded&&(state==='title'||state==='end'))exitGame();else return false;return true;}
 // The board is fetched ahead too (it is cached at the edge), so even a first look rarely waits.
 if(!RPMODE){loadConfig().then(()=>{if(state==='title'){titleSignin();signPopup();}});getBoard().catch(()=>{});count('visit');}

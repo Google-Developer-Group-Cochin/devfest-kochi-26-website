@@ -199,6 +199,44 @@
           "track": "",
           "linkedin": "https://www.linkedin.com/in/nikhil-k-menon",
           "photo": "/speakers/nikhil-k-menon-2026.jpg"
+        },
+        {
+          "name": "Chitra VS Nair",
+          "role": "Architect, Dynamic Threat Defense AI Research",
+          "org": "McAfee",
+          "badges": [
+            "Core Team, AWS User Group Trivandrum"
+          ],
+          "talk": "TBA. The title is in quarantine. Our threat model flagged it as too interesting.",
+          "track": "",
+          "linkedin": "https://www.linkedin.com/in/chitravsnair",
+          "photo": "/speakers/chitra-vs-nair-2026.jpg"
+        },
+        {
+          "name": "Ayushi Gupta",
+          "role": "Android & AI Platform Engineer",
+          "org": "Zalando",
+          "badges": [
+            "GDE, Firebase",
+            "Women Techmakers Ambassador"
+          ],
+          "talk": "TBA. The title is waiting for Gradle sync. Please do not invalidate caches.",
+          "track": "",
+          "linkedin": "https://www.linkedin.com/in/droidyayu",
+          "photo": "/speakers/ayushi-gupta-2026.jpg"
+        },
+        {
+          "name": "Sunith V S",
+          "role": "Product Engineer",
+          "org": "LateLogic",
+          "badges": [
+            "Creator, seats.movie (6L+ users)",
+            "Creator, devb.io"
+          ],
+          "talk": "TBA. The title is sold out. Seat selection opens soon.",
+          "track": "",
+          "linkedin": "https://www.linkedin.com/in/sunithvs",
+          "photo": "/speakers/sunith-v-s-2026.jpg"
         }
       ]
     },

@@ -283,3 +283,105 @@ export async function stats(): Promise<Stats> {
   EVENTS.forEach((e, i) => (unique[e] = Number(uniq[i] ?? 0)));
   return { totals, unique, days: [...days].sort((a, b) => b[0].localeCompare(a[0])).map(([day, counts]) => ({ day, counts })) };
 }
+
+/* Everything the organisers' dashboard shows, worked out from what is already stored. Only totals leave the server
+   here: no names or emails, apart from counts per email domain. */
+const median = (xs: number[]) => {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+const summary = (xs: number[]) => ({
+  min: xs.length ? Math.min(...xs) : 0,
+  median: median(xs),
+  mean: xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0,
+  max: xs.length ? Math.max(...xs) : 0,
+});
+const kochi = (ms: number) => new Date(ms + 5.5 * 3_600_000);
+
+/** Every ranked run that started and was never posted (kept for 30 days), as start times in ms. */
+async function unpostedStarts() {
+  const keys: string[] = [];
+  let cursor = "0";
+  do {
+    const [next, batch] = await redis<[string, string[]]>("SCAN", cursor, "MATCH", runKey("*"), "COUNT", 1000);
+    keys.push(...batch);
+    cursor = String(next);
+  } while (cursor !== "0" && keys.length < 50_000);
+  const times: number[] = [];
+  for (let i = 0; i < keys.length; i += 500) {
+    const values = await redis<(string | null)[]>("MGET", ...keys.slice(i, i + 500));
+    for (const v of values) if (v) times.push(Number(String(v).split(":")[0]));
+  }
+  return times.filter(Number.isFinite);
+}
+
+export async function insights(limits: { gems: number; chips: number; stomps: number }) {
+  const ids = await redis<string[]>("ZRANGE", SCORES, 0, -1, "REV");
+  const entries: Entry[] = [];
+  for (let i = 0; i < ids.length; i += 500) {
+    const raw = await redis<(string | null)[]>("HMGET", PLAYERS, ...ids.slice(i, i + 500));
+    for (const r of raw) if (r) entries.push(parseEntry(r));
+  }
+  const [unposted, removed] = await Promise.all([unpostedStarts(), redis<number>("SCARD", BANNED)]);
+
+  // A best run's start is its post time less the time it took; earlier runs by the same player aren't stored.
+  const postedStarts = entries.map((e) => Date.parse(e.at) - e.elapsed * 1000).filter(Number.isFinite);
+  const starts = [...unposted, ...postedStarts];
+  const perDay = new Map<string, { starts: number; posts: number }>();
+  const day = (ms: number) => {
+    const d = kochi(ms).toISOString().slice(0, 10);
+    if (!perDay.has(d)) perDay.set(d, { starts: 0, posts: 0 });
+    return perDay.get(d)!;
+  };
+  for (const t of starts) day(t).starts++;
+  for (const e of entries) day(Date.parse(e.at)).posts++;
+  const hours = Array(24).fill(0) as number[];
+  for (const t of starts) hours[kochi(t).getUTCHours()]++;
+
+  const scores = entries.map((e) => e.score);
+  const top = Math.max(0, ...scores);
+  // Ten bins from 0 to the top score, rounded up to a tidy step.
+  const step = Math.max(500, Math.ceil(top / 10 / 500) * 500);
+  const bins = Array.from({ length: Math.max(1, Math.ceil((top + 1) / step)) }, (_, i) => ({ from: i * step, to: (i + 1) * step - 1, count: 0 }));
+  for (const s of scores) bins[Math.min(bins.length - 1, Math.floor(Math.max(0, s) / step))].count++;
+
+  const domains = new Map<string, number>();
+  for (const e of entries) {
+    const d = e.email.split("@")[1]?.toLowerCase() ?? "unknown";
+    domains.set(d, (domains.get(d) ?? 0) + 1);
+  }
+  const recordings = { stored: 0, none: 0, bad: 0 };
+  for (const e of entries) recordings[e.recording ?? "none"]++;
+
+  return {
+    today: kochi(Date.now()).toISOString().slice(0, 10),
+    players: entries.length,
+    removed,
+    rankedStarts: starts.length,
+    unposted: unposted.length,
+    firstStart: starts.length ? new Date(Math.min(...starts)).toISOString() : null,
+    days: [...perDay].sort((a, b) => a[0].localeCompare(b[0])).map(([d, v]) => ({ day: d, ...v })),
+    hours,
+    scoreBins: bins,
+    podium: [1, 3, 10].map((rank) => ({ rank, score: scores[rank - 1] ?? null })),
+    runs: {
+      score: summary(scores),
+      time: summary(entries.map((e) => e.time)),
+      deaths: summary(entries.map((e) => e.deaths)),
+      gems: summary(entries.map((e) => e.gems)),
+      chips: summary(entries.map((e) => e.chips)),
+      stomps: summary(entries.map((e) => e.stomps)),
+    },
+    perfect: {
+      gems: entries.filter((e) => e.gems >= limits.gems).length,
+      chips: entries.filter((e) => e.chips >= limits.chips).length,
+      stomps: entries.filter((e) => e.stomps >= limits.stomps).length,
+      deathless: entries.filter((e) => e.deaths === 0).length,
+    },
+    domains: [...domains].sort((a, b) => b[1] - a[1]).map(([domain, count]) => ({ domain, count })),
+    recordings,
+  };
+}
+export type Insights = Awaited<ReturnType<typeof insights>>;

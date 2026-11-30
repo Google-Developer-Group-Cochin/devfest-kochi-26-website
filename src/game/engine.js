@@ -948,8 +948,8 @@ function keep(board,mine){if(board!==undefined){boardCache=board;store.set('gik_
 // The server's rule for board names (api/leaderboard): letters, marks, digits and a little punctuation, 24 at most.
 const boardName=s=>Array.from(String(s||'').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\u200C\u200D ._'-]/gu,'').replace(/\s+/g,' ').trim()).slice(0,24).join('').trim();
 /* A finished run is posted by signing in with Google, nothing more: it goes on the board under the account's first
-   name. The name form only appears if the server can't accept that name. Each run needs its own tap on the Google
-   button, so on a shared phone or laptop it can't land on the previous player's account. */
+   name. The name form only appears if the server can't accept that name. Once signed in on this page, later runs post
+   by themselves; the sign-in only lives in this tab's memory, so a reload or a new visit asks again. */
 async function claim(p){const box=$('claim'),heading=t=>{$('claimHead').textContent=t;};
   if(!p.run){heading('Leaderboard');box.innerHTML='<div class="fine"></div>';box.firstChild.textContent="This run isn't registered with the leaderboard, so it can't be ranked.";return;}
   box.innerHTML=`<div id="gbtn" hidden></div><form id="rankForm" hidden><input name="name" maxlength="24" minlength="2" required placeholder="Name on the board" aria-label="Name shown publicly on the leaderboard" autocomplete="nickname"><button>Post score</button></form><div id="rankMsg" role="status">Checking the leaderboard…</div><div class="fine" id="privacy">Posts under your Google first name. Organisers also see your name, email and run recording. Deleted 30 days after the board closes. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></div>`;
@@ -966,7 +966,7 @@ async function claim(p){const box=$('claim'),heading=t=>{$('claimHead').textCont
       // The rank is the account's best run's, which may not be this one: say so, and put that run on the poster.
       const older=r.you.best>r.score;
       rankBox.hidden=false;rankBox.firstChild.textContent='#'+r.you.rank;rankBox.lastChild.textContent=older?`with your best, ${scoreText(r.you.best)}`:'on the leaderboard';
-      claimBox.remove();poster.hidden=false;label.textContent='Posted! Tap your poster to preview';
+      claimBox.remove();poster.hidden=false;label.textContent=`Posted as ${r.you.name}! Tap your poster to preview`;
       setChallenge(posterOf(r.you));}
     catch(err){btn.disabled=false;msg.textContent=err.message;
       if(err.status===422){f.hidden=false;input.value=name;}
@@ -981,7 +981,8 @@ async function claim(p){const box=$('claim'),heading=t=>{$('claimHead').textCont
   if(!await loadConfig()){noSignIn();msg.textContent='The leaderboard is offline. Your score is kept on this device: post it later from the title screen.';return;}
   if(!CFG.open){noSignIn();msg.textContent='The leaderboard has closed.';dropPending(p);return;}
   msg.textContent='';
-  ask();}
+  // Already signed in on this page: post straight away instead of waiting for another tap.
+  if(signedIn())signedUp();else ask();}
 
 // A finished run that never got posted, reopened from the title screen.
 function showUnposted(){const p=store.get('gik_pending',null);if(!p)return;state='end';

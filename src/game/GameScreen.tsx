@@ -63,10 +63,9 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
           <div className="signpop" id="signpop" role="dialog" aria-modal="true" aria-labelledby="signpopTitle" hidden>
             <div className="signpop-card">
               <button type="button" className="signpop-x" id="signpopX" aria-label="Close">✕</button>
-              <p className="nb-kicker">Optional · Monsoon leaderboard</p>
-              <h2 className="signpop-title" id="signpopTitle">Sign in before you play?</h2>
-              <p className="signpop-text">Your Monsoon score posts to the leaderboard the moment you finish. Only your first name is shown.</p>
+              <h2 className="signpop-title" id="signpopTitle">Join the leaderboard</h2>
               <div className="signpop-btn" id="signpopBtn" />
+              <div className="fine signpop-fine" id="signpopFine" />
               <button type="button" className="signpop-no" id="signpopNo">Continue without signing in</button>
             </div>
           </div>

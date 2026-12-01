@@ -2,9 +2,16 @@ import { googleUser } from "@/lib/google";
 import { body, fail, guard } from "@/lib/http";
 import { allow, claimRun, enabled, isBanned, isOpen, playerCount, record, restoreRun, runInfo, submit, top } from "@/lib/leaderboard";
 import { packRecording, readRecording } from "@/lib/recording";
-import { LIMITS, MIN_SECONDS, scoreRun } from "@/game/score.mjs";
+import { replayRun } from "@/lib/replay";
+import { MIN_SECONDS, scoreRun } from "@/game/score.mjs";
 
-const whole = (n: unknown, max: number): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
+// Replaying a long run takes a few seconds of server time.
+export const maxDuration = 60;
+
+/** Longest run the server will replay: far beyond any real one, and well inside maxDuration. */
+const MAX_PLAY_STEPS = 120 * 60 * 90;
+// Deliberately vague: says nothing about what was checked.
+const UNVERIFIED = "This run couldn't be verified, so it wasn't posted.";
 
 // Letters and marks of any script (Malayalam included, with its joiners), digits and a little punctuation.
 // Rejects names padded with invisible characters or stacked with marks.
@@ -30,20 +37,19 @@ export async function GET(request: Request) {
   });
 }
 
-/** Posts a finished Monsoon run under a Google account. The browser sends what happened and its input recording; the
-    score is computed here. A missing or malformed recording never stops a post: organisers see it when they check. */
+/** Posts a finished Monsoon run under a Google account. The browser sends its input recording; the server replays it
+    through the game and ranks what the replay produces. The totals the browser sends are not used. */
 export async function POST(request: Request) {
   if (!enabled) return fail("The leaderboard is offline.", 503);
 
   const sent = await body(request);
-  const { credential, run, time, deaths, chips, gems, stomps } = sent;
+  const { credential, run } = sent;
   const name = typeof sent.name === "string" ? sent.name.normalize("NFC").replace(/\s+/g, " ").trim() : "";
   if (!validName(name)) return fail("Names are 2 to 24 letters or numbers.", 422);
 
   if (typeof run !== "string" || !/^[0-9a-f-]{36}$/.test(run)) return fail("Bad request.");
-  if (typeof time !== "number" || !(time >= MIN_SECONDS && time <= 86_400 * 30)) return fail("That time isn't possible.");
-  if (!whole(deaths, 100_000) || !whole(chips, LIMITS.chips) || !whole(gems, LIMITS.gems) || !whole(stomps, LIMITS.stomps))
-    return fail("Those numbers aren't possible.");
+  const rec = readRecording(sent.rec);
+  if (!rec || rec.end > MAX_PLAY_STEPS || rec.end < MIN_SECONDS * 120) return fail(UNVERIFIED);
 
   return guard(async () => {
     if (!(await allow(request, "submit", 30))) return fail("Too many tries. Wait a minute.", 429);
@@ -55,15 +61,24 @@ export async function POST(request: Request) {
 
     const info = await runInfo(run);
     if (info === null) return fail("This run was already posted or has expired. Check the leaderboard.", 409);
-    const { startedAt } = info;
-    // Play time can't exceed the time since the run began (2s of slack for the network).
-    const elapsed = (Date.now() - startedAt) / 1000;
-    if (elapsed < time - 2) return fail("That time isn't possible.");
+    if (info.seed === null) return fail(UNVERIFIED);
+    // The recording can't hold more play than the time since the run began (a little slack for the network).
+    const elapsed = (Date.now() - info.startedAt) / 1000;
+    if (rec.end / 120 > elapsed + 5) return fail(UNVERIFIED);
     if (!(await claimRun(run))) return fail("This run was already posted or has expired. Check the leaderboard.", 409);
 
     try {
-      const score = scoreRun({ chips, gems, stomps, deaths, time, finished: true });
-      const rec = readRecording(sent.rec);
+      let played;
+      try {
+        played = await replayRun(rec, info.seed);
+      } catch (error) {
+        // The check itself failed, not the run: hand the run back so the player can try again.
+        console.error("replay failed", error);
+        await restoreRun(run, info.raw);
+        return fail("Couldn't post right now. Your score is kept: try again in a minute.", 503);
+      }
+      if (!played) return fail(UNVERIFIED);
+      const score = scoreRun(played);
       const { you, key } = await submit(
         user.id,
         {
@@ -71,17 +86,17 @@ export async function POST(request: Request) {
         email: user.email,
         account: user.name,
         score,
-        time: Math.round(time * 10) / 10,
-        deaths,
-        gems,
-        chips,
-        stomps,
+        time: Math.round(played.time * 10) / 10,
+        deaths: played.deaths,
+        gems: played.gems,
+        chips: played.chips,
+        stomps: played.stomps,
         elapsed: Math.round(elapsed),
         at: new Date().toISOString(),
         seed: info.seed,
-        recording: rec ? "stored" : sent.rec == null ? "none" : "bad",
+        recording: "stored",
       },
-        rec ? packRecording(rec) : "",
+        packRecording(rec),
       );
       await record(request, "post");
       // The fresh board goes back too, so the player sees themselves without waiting for the edge cache.

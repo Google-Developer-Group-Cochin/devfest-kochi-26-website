@@ -102,37 +102,41 @@ html.lenis, html.lenis body { height: auto; }
   to { transform: translateX(-100%); }
 }
 
-/* And it doesn't behave like a boat: it takes off, loops, hangs upside down, blinks elsewhere and splashes back.
-   It holds still under the pointer, so it can be boarded. The turns add up to 720deg, so the loop joins up. */
-@utility ferry-fly {
-  animation: ferry-fly 11s ease-in-out infinite;
+/* On the way across it rocks on the water like a ferry should. Every 7s the glitch catches it, in step with Ammu's
+   glitch on the roof (same cycle, 60-66%): the boat jumps sideways, splits into colours and tears, then sails on.
+   It holds still under the pointer, so it can be boarded. */
+@utility ferry-bob {
+  animation: ferry-bob 3.2s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+@utility ferry-hit {
+  animation: ferry-hit 7s steps(1) infinite;
 }
 .sail:hover,
-.sail:hover .ferry-fly,
+.sail:hover .ferry-bob,
+.sail:hover .ferry-hit,
 .sail:focus-within,
-.sail:focus-within .ferry-fly {
+.sail:focus-within .ferry-bob,
+.sail:focus-within .ferry-hit,
+.sail:hover :is(.ferry-ammu, .ferry-sos),
+.sail:focus-within :is(.ferry-ammu, .ferry-sos) {
   animation-play-state: paused;
 }
-@keyframes ferry-fly {
-  0%, 5% { transform: translate(0, 0) rotate(0); opacity: 1; }
-  7% { transform: translate(0, 4px) rotate(-7deg); }
-  9% { transform: translate(0, 0) rotate(6deg); }
-  17% { transform: translate(0, -34vh) rotate(-22deg) scale(1.15); }
-  27% { transform: translate(-4vw, -55vh) rotate(14deg) scale(1.3); }
-  37% { transform: translate(2vw, -42vh) rotate(360deg) scale(1); }
-  47% { transform: translate(0, -16vh) rotate(348deg) scale(0.65); }
-  55% { transform: translate(-3vw, -60vh) rotate(540deg) scale(1.2); }
-  63% { transform: translate(3vw, -57vh) rotate(534deg) scale(1.2); opacity: 1; animation-timing-function: steps(1); }
-  65% { transform: translate(18vw, -30vh) rotate(540deg) scale(1.5); opacity: 0.15; animation-timing-function: steps(1); }
-  67% { transform: translate(-20vw, -48vh) rotate(540deg) scale(0.8); opacity: 1; animation-timing-function: steps(1); }
-  69% { transform: translate(8vw, -66vh) rotate(540deg) scale(1.1); }
-  80% { transform: translate(0, -24vh) rotate(720deg) scale(1); }
-  86% { transform: translate(0, 18px) rotate(728deg) scale(1.15, 0.75); }
-  90% { transform: translate(0, -12px) rotate(716deg) scale(0.9, 1.15); }
-  94%, 100% { transform: translate(0, 0) rotate(720deg); opacity: 1; }
+@keyframes ferry-bob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  25% { transform: translateY(-5px) rotate(-1.8deg); }
+  50% { transform: translateY(1px) rotate(0.4deg); }
+  75% { transform: translateY(-4px) rotate(1.6deg); }
+}
+@keyframes ferry-hit {
+  0%, 59.9%, 66.5%, 100% { transform: none; clip-path: none; filter: none; opacity: 1; }
+  60% { transform: translateX(-14px); clip-path: inset(0 0 45% 0); filter: drop-shadow(10px 0 0 #ea4335) drop-shadow(-10px 0 0 #4285f4); }
+  61.5% { transform: translateX(10px) skewX(-6deg); clip-path: none; filter: drop-shadow(-8px 0 0 #34a853) drop-shadow(8px 0 0 #fbbc04); opacity: 0.35; }
+  63% { transform: translateX(18px); clip-path: inset(40% 0 0 0); filter: drop-shadow(-10px 0 0 #ea4335) drop-shadow(10px 0 0 #4285f4); opacity: 1; }
+  64.5% { transform: translateX(-4px); clip-path: none; filter: drop-shadow(5px 0 0 #ea4335) drop-shadow(-5px 0 0 #4285f4); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ferry-fly { animation: none; }
+  .ferry-bob, .ferry-hit { animation: none; }
 }
 
 /* The word "ferry" on the 404 sign breaks up for a moment every few seconds: split colours and torn slices, as in the game's title. */
@@ -151,6 +155,36 @@ html.lenis, html.lenis body { height: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ferry-glitch { animation: none; filter: drop-shadow(-4px 0 0 #ea4335) drop-shadow(4px 0 0 #4285f4); }
+}
+
+/* Ammu on the ferry's roof (FerryArt.tsx) plays hide and seek: she hides behind the cabin, pops up with a bounce,
+   calls SOS, glitches for a moment, then ducks back down. Clicking the ferry is the rescue: it starts the game.
+   She is drawn before the cabin, so moving her down tucks her out of sight behind it. One pop every 7s. */
+.ferry-ammu { transform-box: fill-box; transform-origin: 50% 100%; animation: ferry-ammu 7s infinite; }
+.ferry-sos { transform-box: fill-box; transform-origin: 20% 100%; animation: ferry-sos 7s ease-out infinite; }
+@keyframes ferry-ammu {
+  0%, 30% { opacity: 0; transform: translateY(150px); clip-path: none; filter: none; animation-timing-function: steps(1); }
+  31% { opacity: 1; transform: translateY(150px); clip-path: none; filter: none; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+  37% { opacity: 1; transform: translateY(0); clip-path: none; filter: none; animation-timing-function: ease-in-out; }
+  40% { opacity: 1; transform: rotate(-4deg); clip-path: none; filter: none; animation-timing-function: ease-in-out; }
+  43% { opacity: 1; transform: rotate(4deg); clip-path: none; filter: none; animation-timing-function: ease-in-out; }
+  46% { opacity: 1; transform: none; clip-path: none; filter: none; animation-timing-function: steps(1); }
+  60% { opacity: 1; transform: translateX(-12px); clip-path: inset(0 0 50% 0); filter: drop-shadow(10px 0 0 #ea4335) drop-shadow(-10px 0 0 #4285f4); animation-timing-function: steps(1); }
+  61.5% { opacity: 0; transform: none; clip-path: none; filter: none; animation-timing-function: steps(1); }
+  63% { opacity: 1; transform: translateX(14px) skewX(-8deg); clip-path: inset(40% 0 0 0); filter: drop-shadow(-10px 0 0 #34a853) drop-shadow(10px 0 0 #fbbc04); animation-timing-function: steps(1); }
+  64.5% { opacity: 1; transform: none; clip-path: none; filter: drop-shadow(6px 0 0 #ea4335) drop-shadow(-6px 0 0 #4285f4); animation-timing-function: steps(1); }
+  66% { opacity: 1; transform: none; clip-path: none; filter: none; animation-timing-function: steps(1); }
+  76% { opacity: 1; transform: translateY(0); clip-path: none; filter: none; animation-timing-function: cubic-bezier(0.5, -0.4, 0.8, 0.6); }
+  82% { opacity: 1; transform: translateY(150px); clip-path: none; filter: none; animation-timing-function: steps(1); }
+  83%, 100% { opacity: 0; transform: translateY(150px); clip-path: none; filter: none; }
+}
+@keyframes ferry-sos {
+  0%, 38%, 75%, 100% { opacity: 0; transform: scale(0.4); }
+  42%, 71% { opacity: 1; transform: scale(1); }
+  56% { transform: scale(1.08) rotate(-3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ferry-ammu, .ferry-sos { animation: none; }
 }
 
 /* Backwater for the 404: a darker back wave and a pale front wave drifting against each other, inked like the art. */

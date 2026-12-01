@@ -1,10 +1,12 @@
 /* The 404 page's ferry: the Fort Kochi ferry of the site's art (public/kochi/ferry.svg), redrawn with a smooth hull
    and no water of its own, since this one rides the page's water and flies out of it. */
+import AmmuSprite from "./AmmuSprite";
+
 const INK = "#1e1e1e";
 
 export default function FerryArt({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="8 2 808 426" aria-hidden className={className} stroke={INK} strokeWidth="7" strokeLinejoin="round" strokeLinecap="round">
+    <svg viewBox="8 2 808 426" overflow="visible" aria-hidden className={className} stroke={INK} strokeWidth="7" strokeLinejoin="round" strokeLinecap="round">
       {/* mast, flag and wheelhouse */}
       <rect x="272" y="10" width="14" height="104" rx="7" fill="#f8d8d8" />
       <path d="M286 24 350 45 286 67Z" fill="#34a853" />
@@ -13,6 +15,16 @@ export default function FerryArt({ className = "" }: { className?: string }) {
       {/* striped float on the roof */}
       <rect x="478" y="76" width="174" height="84" rx="42" fill="#f8d8d8" />
       <path d="M531 76h-11c-23 0-42 19-42 42h53ZM531 118h68v42h-68ZM599 76h11c23 0 42 19 42 42h-53Z" fill="#ea4335" />
+      {/* Ammu, stuck on the roof of the glitching ferry and calling for help: clicking the ferry rescues her (starts the game). */}
+      <g className="ferry-ammu">
+        <AmmuSprite transform="translate(362 30) scale(4.643)" />
+      </g>
+      <g className="ferry-sos">
+        <path d="M478 6h108q12 0 12 12v28q0 12-12 12h-62l-22 18 4-18h-28q-12 0-12-12v-28q0-12 12-12Z" fill="#fff" strokeWidth="6" />
+        <text x="532" y="44" textAnchor="middle" fill={INK} stroke="none" fontSize="34" fontWeight="800" fontFamily="var(--font-mono, monospace)">
+          SOS!
+        </text>
+      </g>
       {/* roof, cabin and windows */}
       <path d="M190 190H694L714 308H170Z" fill="#c3ecf6" />
       <rect x="172" y="156" width="542" height="36" rx="11" fill="#ffd427" />

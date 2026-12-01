@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { compareRun } from "../src/game/check.mjs";
 import { scoreRun } from "../src/game/score.mjs";
 import { packRecording, readRecording, unpackRecording } from "../src/lib/recording.ts";
+import { replayRun } from "../src/lib/replay.ts";
 import { loadGame, settle } from "./game.mjs";
 
 const SEED = 0x5eed1234;
@@ -189,4 +190,18 @@ test("the server keeps well-formed recordings and refuses junk", async () => {
   assert.equal(readRecording({ ...rec, end: -1 }), null);
   // Unknown fields are dropped before storing.
   assert.equal("x" in readRecording({ ...rec, x: "junk" }), false);
+});
+
+test("the server's own replay ranks nothing that doesn't reach the end", async () => {
+  const { rec } = await recordRun();
+  assert.equal(await replayRun(rec, SEED), null);
+  assert.equal(await replayRun({ ...rec, segs: [{ at: 0, ev: rec.segs[0].ev + "!" }] }, SEED), null);
+
+  // A teleport to the end finishes live, but not in the server's replay.
+  const { GIK, storage } = await startMonsoon();
+  player()(GIK, 120 * 5);
+  teleport(GIK);
+  for (let i = 0; i < 1000 && GIK.state === "play"; i++) GIK.step(STEP);
+  assert.equal(GIK.state, "end");
+  assert.equal(await replayRun(JSON.parse(storage.get("gik_pending")).rec, SEED), null);
 });

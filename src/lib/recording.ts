@@ -1,5 +1,5 @@
-// Server only. The input recording a Monsoon run is posted with. The server only checks its size and shape and
-// stores it; organisers replay it in their own browser on /organisers (see src/game/engine.js, REPLAY).
+// Server only. The input recording a Monsoon run is posted with. The server checks its size and shape here, replays
+// it (src/lib/replay.ts) and stores it; organisers can also replay it on /organisers (see src/game/engine.js, REPLAY).
 import { gunzipSync, gzipSync } from "node:zlib";
 
 export type Recording = { v: 1; g?: string; segs: { at: number; ev: string }[]; end: number };

@@ -35,14 +35,15 @@ function Social({ href, label, children }: { href: string; label: string; childr
   );
 }
 
-export default function Organizers() {
+/** `heading`: h1 on the team page. */
+export default function Organizers({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
   return (
     <section id="team" aria-labelledby="team-title" className="mx-auto max-w-6xl px-5 pb-20 sm:pb-32">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="flex items-end gap-3 sm:gap-5">
-          <h2 id="team-title" className="max-w-[12ch] text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.035em]">
+          <Heading id="team-title" className="max-w-[12ch] text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.035em]">
             Meet the organizers
-          </h2>
+          </Heading>
           <Sticker id="mattancherry" className="h-20 w-auto shrink-0 max-sm:hidden sm:h-28" tilt={6} />
         </div>
         <p className="max-w-[40ch] text-lg text-ink/75">DevFest Kochi is run by volunteers from GDG Cochin, the Google Developer Group for Kochi.</p>

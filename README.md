@@ -24,8 +24,8 @@ Other commands:
 
 ## Where things are
 
-- `src/app/` has the page, layout, 404 page, fonts, global styles and the link preview image.
-- `src/components/` has each section of the page and the interactive bits.
+- `src/app/` has the layout, 404 page, fonts, global styles and the link preview image. The public pages live in `src/app/(site)/`: the home page, `/speakers`, `/team`, `/badge` and `/faq`, which share the nav and footer. Each page sets its own title, description and canonical URL with `pageMeta` (`src/app/page-meta.ts`). A new page also goes in `src/components/site-pages.ts`, which feeds the nav, the "Keep exploring" cards and the sitemap.
+- `src/components/` has each section and the interactive bits.
 - `src/content/` holds the text and data shown on the site as JSON.
 - `public/` has the images: Kochi illustrations, culture stickers, past event photos and speaker photos.
 

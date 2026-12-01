@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import Link from "next/link";
 import { useState } from "react";
 import { event, speakers, type Speaker } from "@/content/site";
 import { Sticker } from "./Kochi";
@@ -74,13 +75,18 @@ function TeaserCard({ cells }: { cells: number }) {
   );
 }
 
-export default function Speakers() {
+// How many of this year's speakers the home page shows before "See all speakers".
+const previewCount = 8;
+
+/** `preview`: this year's first few speakers and a link to /speakers (home page). `heading`: h1 on the speakers page. */
+export default function Speakers({ preview = false, heading: Heading = "h2" }: { preview?: boolean; heading?: "h1" | "h2" }) {
   const [open, setOpen] = useState<string | null>(null);
   const [share, setShare] = useState<Speaker | null>(null);
   const [year, setYear] = useState(() => (editions.find((e) => e.year === currentYear && e.list.length) ?? editions.find((e) => e.list.length) ?? editions[0])?.year);
   const edition = editions.find((e) => e.year === year);
   if (!edition) return null;
   const featured = edition.year === currentYear;
+  const list = preview ? edition.list.slice(0, previewCount) : edition.list;
   const pitch = (
     <a className="font-bold underline decoration-2 underline-offset-4" href={`mailto:${event.email}?subject=Speaking at ${event.name}`}>
       Pitch us a talk
@@ -91,9 +97,9 @@ export default function Speakers() {
     <section id="speakers" aria-labelledby="speakers-title" className="mx-auto max-w-6xl px-5 pb-20 sm:pb-32">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="flex items-end gap-3 sm:gap-5">
-          <h2 id="speakers-title" className="max-w-[14ch] text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.035em]">
+          <Heading id="speakers-title" className="max-w-[14ch] text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.035em]">
             {edition.title}
-          </h2>
+          </Heading>
           <Sticker id="kathakali" className="h-24 w-auto shrink-0 sm:h-36" tilt={8} />
         </div>
         <p className="max-w-[40ch] text-lg text-ink/75">
@@ -101,7 +107,7 @@ export default function Speakers() {
         </p>
       </div>
 
-      {editions.length > 1 && (
+      {!preview && editions.length > 1 && (
         <div role="group" aria-label="Edition" className="mt-8 flex flex-wrap gap-2 sm:mt-10">
           {editions.map((e) => {
             const on = e.year === year;
@@ -145,7 +151,7 @@ export default function Speakers() {
             key={edition.year}
             className={`mt-6 grid grid-flow-dense ${featured ? "grid-cols-1 gap-x-3 sm:grid-cols-2 lg:grid-cols-4" : "grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"}`}
           >
-            {edition.list.map((s) => {
+            {list.map((s) => {
               const on = open === s.name;
               const tint = s.track ? trackColor[s.track].soft : "var(--color-pastel-yellow)";
               const canExpand = Boolean(featured && (s.bio || s.linkedin));
@@ -263,9 +269,19 @@ export default function Speakers() {
                 </motion.li>
               );
             })}
-            {featured && <TeaserCard cells={edition.list.length + (open ? 1 : 0)} />}
+            {featured && !preview && <TeaserCard cells={list.length + (open ? 1 : 0)} />}
           </ul>
         </LayoutGroup>
+      )}
+
+      {preview && (
+        <Link
+          href="/speakers"
+          className="ink-border mt-5 inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 font-bold text-paper transition-transform hover:-rotate-1 active:scale-95"
+        >
+          {edition.list.length > list.length ? `See all ${edition.list.length} speakers` : "All speakers and past years"}
+          <span aria-hidden>→</span>
+        </Link>
       )}
 
       {share && <SpeakerShare speaker={share} onClose={() => setShare(null)} />}

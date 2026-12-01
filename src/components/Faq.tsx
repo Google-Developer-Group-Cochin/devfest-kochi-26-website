@@ -25,16 +25,17 @@ function linkify(text: string) {
   });
 }
 
-export default function Faq() {
+/** `heading`: h1 on the FAQ page. */
+export default function Faq({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
   const [open, setOpen] = useState<number | null>(0);
   const base = useId();
 
   return (
     <section id="faq" aria-labelledby="faq-title" className="mx-auto grid max-w-6xl gap-10 px-5 pb-20 sm:pb-32 md:grid-cols-[1fr_1.6fr]">
       <div>
-        <h2 id="faq-title" className="text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.035em]">
+        <Heading id="faq-title" className="text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.035em]">
           Good questions
-        </h2>
+        </Heading>
         <Sticker id="malayattoor" className="mt-10 h-auto w-[min(18rem,80%)] max-md:hidden" tilt={-4} />
       </div>
       <ul>

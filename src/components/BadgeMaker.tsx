@@ -223,7 +223,8 @@ function draw(
   }
 }
 
-export default function BadgeMaker() {
+/** `heading`: h1 on the badge page. */
+export default function BadgeMaker({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [name, setName] = useState("");
   const [role, setRole] = useState(roles[0]);
@@ -310,9 +311,9 @@ export default function BadgeMaker() {
     <section id="badge" aria-labelledby="badge-title" className="mx-auto max-w-6xl px-5 pb-20 sm:pb-32">
       <div className="grid items-center gap-12 md:grid-cols-[1fr_1.05fr]">
         <div>
-          <h2 id="badge-title" className="text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.035em]">
+          <Heading id="badge-title" className="text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.035em]">
             Make it official
-          </h2>
+          </Heading>
           <p className="mt-4 max-w-[42ch] text-lg text-ink/75">Make your attendee card and post it with #DevFestKochi.</p>
 
           <label className="mt-8 block">

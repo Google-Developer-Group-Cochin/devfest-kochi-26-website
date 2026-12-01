@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { event } from "@/content/site";
+import { pageMeta } from "../page-meta";
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: "Privacy · DevFest Kochi 2026",
   description: "What the DevFest Kochi website and the Glitch in Kochi leaderboard collect, why, and for how long.",
-  alternates: { canonical: "/privacy" },
-};
+  path: "/privacy",
+});
 
 const heading = "mt-10 text-2xl font-bold tracking-tight";
 const list = "mt-3 list-disc space-y-2 pl-5";

@@ -48,6 +48,9 @@ html {
   text-rendering: optimizeLegibility;
 }
 
+/* Arriving on /#venue from another page: land below the fixed nav, as Lenis does for in-page links. */
+section[id] { scroll-margin-top: 88px; }
+
 body {
   font-family: var(--font-sans);
   overflow-x: clip;

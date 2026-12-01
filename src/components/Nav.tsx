@@ -2,25 +2,35 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useLenis } from "lenis/react";
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { event, showTba } from "@/content/site";
 import DateText from "./DateText";
+import { sitePages } from "./site-pages";
 import { GdgLogo } from "./shapes";
 
+// Venue (and the lineup teaser, when it's on) stay sections of the home page; the rest are pages.
 const links = [
-  ...(showTba.lineup ? [{ href: "#lineup", label: "Lineup" }] : []),
-  { href: "#speakers", label: "Speakers" },
-  { href: "#team", label: "Team" },
-  { href: "#badge", label: "Badge" },
-  { href: "#venue", label: "Venue" },
-  { href: "#faq", label: "FAQ" },
+  ...(showTba.lineup ? [{ href: "/#lineup", label: "Lineup" }] : []),
+  ...sitePages.slice(0, 3),
+  { href: "/#venue", label: "Venue" },
+  ...sitePages.slice(3),
 ];
+
+/** A page link, or on the home page a plain #anchor so Lenis scrolls to the section smoothly. */
+function NavLink({ href, home, ...rest }: ComponentProps<"a"> & { href: string; home: boolean }) {
+  if (home && href.startsWith("/#")) return <a href={href.slice(1)} {...rest} />;
+  return <Link href={href} {...rest} />;
+}
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState(false);
   const lenis = useLenis();
   const toggle = useRef<HTMLButtonElement>(null);
+  const path = usePathname();
+  const home = path === "/";
 
   useEffect(() => {
     if (!open) return;
@@ -42,16 +52,28 @@ export default function Nav() {
           aria-label="Main"
           className="ink-border mx-auto flex max-w-6xl items-center gap-1.5 rounded-full bg-paper/90 py-1.5 pr-1.5 pl-3 whitespace-nowrap backdrop-blur-md sm:gap-2 sm:pl-4"
         >
-          <a href="#top" className="flex min-w-0 items-center gap-2 rounded-full py-1 pr-1 sm:gap-2.5 sm:pr-2" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+          <NavLink
+            href="/#top"
+            home={home}
+            aria-label="DevFest Kochi, home"
+            className="flex min-w-0 items-center gap-2 rounded-full py-1 pr-1 sm:gap-2.5 sm:pr-2"
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+          >
             <GdgLogo className="h-5 w-auto shrink-0 sm:h-6" squash={hover} />
             <span className="truncate text-sm font-bold tracking-tight sm:text-[15px]">DevFest Kochi</span>
-          </a>
+          </NavLink>
           <ul className="ml-auto hidden items-center lg:flex">
             {links.map((l) => (
               <li key={l.href}>
-                <a href={l.href} className="rounded-full px-3 py-2 text-[15px] transition-colors hover:bg-ink/6">
+                <NavLink
+                  href={l.href}
+                  home={home}
+                  aria-current={path === l.href ? "page" : undefined}
+                  className="rounded-full px-3 py-2 text-[15px] transition-colors hover:bg-ink/6 aria-[current=page]:bg-ink/8 aria-[current=page]:font-bold"
+                >
                   {l.label}
-                </a>
+                </NavLink>
               </li>
             ))}
           </ul>
@@ -102,9 +124,15 @@ export default function Nav() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.12 + i * 0.04, type: "spring", stiffness: 400, damping: 30 }}
                 >
-                  <a href={l.href} onClick={() => setOpen(false)} className="block py-2 text-5xl font-bold tracking-tight [@media(max-height:520px)]:text-4xl">
+                  <NavLink
+                    href={l.href}
+                    home={home}
+                    aria-current={path === l.href ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                    className="block py-2 text-5xl font-bold tracking-tight aria-[current=page]:underline aria-[current=page]:decoration-(--track) aria-[current=page]:decoration-4 aria-[current=page]:underline-offset-8 [@media(max-height:520px)]:text-4xl"
+                  >
                     {l.label}
-                  </a>
+                  </NavLink>
                 </motion.li>
               ))}
             </ul>

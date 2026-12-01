@@ -5,6 +5,18 @@ media:
     output: /speakers
     rename: safe
     categories: [image]
+  - name: organizers
+    label: Core team photos
+    input: public/organizers
+    output: /organizers
+    rename: safe
+    categories: [image]
+  - name: team
+    label: Volunteer photos
+    input: public/team
+    output: /team
+    rename: safe
+    categories: [image]
   - name: memories
     label: Past DevFest photos
     input: public/memories
@@ -96,6 +108,40 @@ content:
               - { name: bio, label: Short bio, type: text, description: "For the 2026 cards and the share sheet. Leave empty for past editions." }
               - { name: linkedin, label: LinkedIn URL, type: string, description: "Full profile URL, e.g. https://www.linkedin.com/in/…" }
               - { name: photo, type: image, options: { media: speakers }, description: Square photo works best. Leave empty to show initials. }
+
+  - name: organizers
+    label: Core team
+    type: file
+    path: src/content/organizers.json
+    format: json
+    list:
+      collapsible:
+        collapsed: true
+        summary: "{name}"
+    fields:
+      - { name: name, type: string, required: true }
+      - { name: role, type: string, required: true, description: "Use the GDG wording, e.g. GDG Cochin Organizer" }
+      - { name: job, label: Job title and company, type: string, description: "Comma before the company, which is shown in bold, e.g. Solutions Architect, Codeace" }
+      - { name: photo, type: image, options: { media: organizers }, description: Square photo works best. Leave empty to show initials. }
+      - { name: linkedin, label: LinkedIn URL, type: string, description: "Full profile URL, e.g. https://www.linkedin.com/in/your-name" }
+      - { name: x, label: X URL, type: string, description: "Full profile URL, e.g. https://x.com/your-handle" }
+
+  - name: team
+    label: Volunteers
+    type: file
+    path: src/content/team.json
+    format: json
+    list:
+      collapsible:
+        collapsed: true
+        summary: "{name}"
+    description: "Shown in this order under Volunteers. Only the first 8 are visible until a visitor taps Show all."
+    fields:
+      - { name: name, type: string, required: true }
+      - { name: role, type: string, required: true, description: "One short title, e.g. UI Designer or BCA student" }
+      - { name: org, label: Company or college, type: string, description: Shown in bold after the role. Leave empty if none. }
+      - { name: photo, type: image, options: { media: team }, description: Square photo, about 600px wide. Leave empty to show initials. }
+      - { name: linkedin, label: LinkedIn URL, type: string, description: "Full profile URL, e.g. https://www.linkedin.com/in/your-name" }
 
   - name: agenda
     label: Agenda

@@ -54,9 +54,8 @@ export const speakers = speakersJson as { intro: string; editions: { year: strin
 
 /* TODO before the event: "TBA" blocks that are still pending. Set one to false to hide it, true to show it.
    Hidden code is kept, not deleted, so we don't forget it.
-   - lineup (hidden): the "The lineup drops soon" section (ComingSoon.tsx) and its nav link. Tracks and agenda are still to be announced.
-   - team (showing): the "The team" volunteers placeholder under the organizers (Organizers.tsx). Replace it once the volunteers are added. */
-export const showTba = { lineup: false, team: true };
+   - lineup (hidden): the "The lineup drops soon" section (ComingSoon.tsx) and its nav link. Tracks and agenda are still to be announced. */
+export const showTba = { lineup: false };
 
 export const road: { date: string; title: string; detail: string; photo?: string; caption?: string }[] = roadJson;
 

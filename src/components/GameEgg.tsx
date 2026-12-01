@@ -48,7 +48,7 @@ export default function GameEgg() {
 
   return (
     <>
-      <button type="button" aria-label="Board the ferry" onClick={() => setPlaying(true)} className="block h-full cursor-pointer transition-transform active:scale-95">
+      <button type="button" aria-label="Rescue Ammu: board the ferry" onClick={() => setPlaying(true)} className="block h-full cursor-pointer transition-transform active:scale-95">
         <FerryArt className="h-full w-auto" />
       </button>
 

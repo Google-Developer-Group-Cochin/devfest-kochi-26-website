@@ -218,7 +218,7 @@ export default function Speakers() {
                     </motion.span>
                     <div>
                       {!!s.badges?.length && (
-                        <motion.span layout="position" className="mt-3 flex flex-wrap gap-1.5">
+                        <motion.span layout="position" className="mt-3 flex flex-col items-start gap-1.5">
                           {s.badges.map((b) => (
                             <span key={b} className="rounded-full border-[1.5px] border-ink/25 bg-white px-2.5 py-1 text-xs leading-tight text-ink/80">
                               {b}

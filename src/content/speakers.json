@@ -237,6 +237,15 @@
           "track": "",
           "linkedin": "https://www.linkedin.com/in/sunithvs",
           "photo": "/speakers/sunith-v-s-2026.jpg"
+        },
+        {
+          "name": "Varsha Shaheen",
+          "role": "R&D Engineer",
+          "org": "Lascade",
+          "talk": "TBA. The title is still in R&D. Prototype v0.3 shows promise.",
+          "track": "",
+          "linkedin": "https://www.linkedin.com/in/varsha-shaheen",
+          "photo": "/speakers/varsha-shaheen-2026.jpg"
         }
       ]
     },

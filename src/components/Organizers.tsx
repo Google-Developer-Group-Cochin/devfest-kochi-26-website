@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import organizersJson from "@/content/organizers.json";
 import teamJson from "@/content/team.json";
 import Expandable from "./Expandable";
-import { Sticker } from "./Kochi";
+import { LinkedIn, XLogo } from "./icons";
+import SectionHead, { Chip } from "./SectionHead";
 
 type Organizer = { name: string; role: string; job: string; photo?: string; linkedin?: string; x?: string };
 type Member = { name: string; role: string; org?: string; photo?: string; linkedin?: string };
@@ -24,17 +25,7 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
-const LinkedIn = () => (
-  <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
-  </svg>
-);
 
-const XLogo = () => (
-  <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64z" />
-  </svg>
-);
 
 function Social({ href, label, children }: { href: string; label: string; children: ReactNode }) {
   return (
@@ -117,6 +108,9 @@ function MemberCard({ m, tint }: { m: Member; tint: string }) {
   );
 }
 
+// Sub-sections under the page heading: one size, a rule above, so the page reads as one piece.
+const subhead = "mt-12 flex items-center gap-3 border-t-2 border-ink/10 pt-8 text-2xl font-bold tracking-tight sm:mt-16 sm:text-3xl";
+
 const memberGrid = "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4";
 
 /** `heading`: h1 on the team page. */
@@ -126,30 +120,29 @@ export default function Organizers({ heading: Heading = "h2" }: { heading?: "h1"
 
   return (
     <section id="team" aria-labelledby="team-title" className="mx-auto max-w-6xl px-5 pb-20 sm:pb-32">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div className="flex items-end gap-3 sm:gap-5">
-          <Heading id="team-title" className="max-w-[12ch] text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.035em]">
-            Meet the team
-          </Heading>
-          <Sticker id="mattancherry" className="h-20 w-auto shrink-0 max-sm:hidden sm:h-28" tilt={6} />
-        </div>
-        <p className="max-w-[40ch] text-lg text-ink/75">DevFest Kochi is run by volunteers from GDG Cochin, the Google Developer Group for Kochi.</p>
-      </div>
+      <SectionHead
+        as={Heading}
+        id="team-title"
+        label="Team"
+        title="Meet the team"
+        lead="DevFest Kochi is run by volunteers from GDG Cochin, the Google Developer Group for Kochi."
+        art="mattancherry"
+      >
+        <Chip tone="track">{organizers.length} core team</Chip>
+        {volunteers.length > 0 && <Chip>{volunteers.length} volunteers</Chip>}
+      </SectionHead>
 
-      <h3 className="mt-8 text-[clamp(1.6rem,3.5vw,2.4rem)] font-bold tracking-tight sm:mt-12">Core team</h3>
-      <ul className="mt-4 grid gap-5 sm:grid-cols-2">
+      <h3 className={subhead}>Core team</h3>
+      <ul className="mt-6 grid gap-4 sm:grid-cols-2 sm:gap-5">
         {organizers.map((o, i) => (
           <OrganizerCard key={o.name} o={o} tint={tints[i % tints.length]} />
         ))}
       </ul>
 
       {volunteers.length > 0 && (
-        <div className="mt-12 sm:mt-16">
-          <div className="flex flex-wrap items-center gap-3">
-            <h3 className="text-[clamp(1.6rem,3.5vw,2.4rem)] font-bold tracking-tight">Volunteers</h3>
-            <span className="rounded-full bg-(--track) px-2.5 py-0.5 font-mono text-xs transition-colors duration-500">{volunteers.length}</span>
-          </div>
-          <p className="mt-2 max-w-[55ch] text-lg text-ink/75">The students and professionals who make the day happen.</p>
+        <div>
+          <h3 className={subhead}>Volunteers</h3>
+          <p className="mt-1.5 max-w-[55ch] text-ink/70">The students and professionals who make the day happen.</p>
           <ul className={`mt-6 ${memberGrid}`}>
             {preview.map((m, i) => (
               <MemberCard key={m.name} m={m} tint={tints[i % tints.length]} />

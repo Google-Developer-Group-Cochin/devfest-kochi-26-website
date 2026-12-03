@@ -1,12 +1,13 @@
 "use client";
 
-import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 import { event, speakers, type Speaker } from "@/content/site";
-import { Sticker } from "./Kochi";
+import { CardIcon, LinkedIn } from "./icons";
+import SectionHead, { Chip } from "./SectionHead";
 import { Globe } from "./shapes";
-import SpeakerShare, { googleTint } from "./SpeakerShare";
+import SpeakerShare from "./SpeakerShare";
 import { trackColor } from "./Tracks";
 
 const initials = (name: string) =>
@@ -20,20 +21,126 @@ const initials = (name: string) =>
 const editions = speakers.editions.filter((e) => e.comingSoon || e.list.length);
 const currentYear = event.start.slice(0, 4);
 
-function Portrait({ speaker, featured, tint }: { speaker: Speaker; featured: boolean; tint: string }) {
-  const size = featured ? "size-28 sm:size-32" : "size-16 sm:size-20";
-  if (speaker.photo) {
-    return <motion.img layout="position" src={speaker.photo} alt="" loading="lazy" className={`ink-border ${size} shrink-0 rounded-full object-cover object-top`} style={{ background: tint }} />;
-  }
+const company = (s: Speaker) => (
+  <>
+    {s.role}
+    {s.role && s.org && ", "}
+    {s.org && <strong className="font-bold text-ink">{s.org}</strong>}
+  </>
+);
+
+/**
+ * This year's speaker: a pastel trading card. Photo framed in ink with their top credential on it,
+ * then name, title, the rest of their credentials, and the two things you can do (share card, LinkedIn)
+ * out in the open.
+ */
+// The four Google pastels in turn, so the grid reads as an even mix rather than whatever the name hash picks.
+const cardTints = [
+  { fill: "#c3ecf6", accent: "#57caff" },
+  { fill: "#f8d8d8", accent: "#ff7daf" },
+  { fill: "#ffe7a5", accent: "#ffd427" },
+  { fill: "#ccf6c5", accent: "#5cdb6d" },
+];
+
+function SpeakerCard({ s, index, onShare }: { s: Speaker; index: number; onShare: () => void }) {
+  const { fill, accent } = cardTints[index % cardTints.length];
+  const [top, ...rest] = s.badges ?? [];
   return (
-    <motion.span layout="position" aria-hidden className={`ink-border grid ${size} shrink-0 place-items-center rounded-full font-bold ${featured ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl"}`} style={{ background: tint }}>
-      {initials(speaker.name)}
-    </motion.span>
+    <motion.li
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ type: "spring", stiffness: 300, damping: 30, delay: (index % 4) * 0.05 }}
+      className="group ink-border relative flex min-w-0 flex-col rounded-[22px] p-2 transition-[translate,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[5px_6px_0_var(--color-ink)] sm:p-2.5"
+      style={{ background: fill }}
+    >
+      <div className="relative aspect-square overflow-hidden rounded-[15px] border-2 border-ink bg-white">
+        {s.photo ? (
+          <img
+            src={s.photo}
+            alt=""
+            loading="lazy"
+            width={600}
+            height={600}
+            className="size-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+          />
+        ) : (
+          <span aria-hidden className="grid size-full place-items-center text-5xl font-bold" style={{ background: accent }}>
+            {initials(s.name)}
+          </span>
+        )}
+        {top && (
+          <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full border-[1.5px] border-ink bg-white px-2 py-0.5 font-mono text-[10px] leading-snug sm:bottom-2.5 sm:left-2.5 sm:text-[11px]">
+            {top}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1 sm:px-2.5 sm:pt-4 sm:pb-1.5">
+        <h3 className="text-[17px] leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-xl">{s.name}</h3>
+        <p className="mt-1 text-xs leading-snug text-ink/70 sm:text-sm">{company(s)}</p>
+        {rest.length > 0 && (
+          <ul aria-label="Also" className="mt-2.5 flex flex-wrap gap-1 max-sm:hidden">
+            {rest.map((b) => (
+              <li key={b} className="rounded-full border-[1.5px] border-ink/20 bg-white/70 px-2 py-0.5 text-[11px] leading-tight text-ink/80">
+                {b}
+              </li>
+            ))}
+          </ul>
+        )}
+        {s.bio && <p className="mt-2.5 line-clamp-4 text-sm leading-relaxed text-ink/80">{s.bio}</p>}
+        {s.talk && (
+          <p className="mt-3 rounded-xl border-[1.5px] border-dashed border-ink/30 bg-white/60 px-2.5 py-2 font-mono text-[11px] leading-snug text-ink/75 max-sm:hidden">
+            <span className="text-ink-soft">talk: </span>
+            {s.talk}
+          </p>
+        )}
+        <div className="mt-auto flex items-center gap-1.5 pt-3 sm:gap-2 sm:pt-4">
+          <button
+            type="button"
+            onClick={onShare}
+            className="ink-border inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-ink px-2 text-[11px] font-bold whitespace-nowrap text-paper transition-transform active:scale-95 sm:h-10 sm:gap-1.5 sm:px-3 sm:text-sm"
+          >
+            <CardIcon />
+            Share card
+          </button>
+          {s.linkedin && (
+            <a
+              href={s.linkedin}
+              target="_blank"
+              rel="noopener"
+              aria-label={`${s.name} on LinkedIn`}
+              className="ink-border grid size-9 shrink-0 place-items-center rounded-full bg-white transition-transform hover:-rotate-6 active:scale-90 sm:size-10"
+            >
+              <LinkedIn size={16} />
+            </a>
+          )}
+        </div>
+      </div>
+    </motion.li>
+  );
+}
+
+/** A speaker from an earlier edition: smaller and quieter than this year's cards. */
+function PastCard({ s }: { s: Speaker }) {
+  const tint = s.track ? trackColor[s.track].soft : "var(--color-pastel-yellow)";
+  return (
+    <li className="ink-border flex min-w-0 flex-col rounded-[22px] bg-white p-4 sm:p-5">
+      {s.photo ? (
+        <img src={s.photo} alt="" loading="lazy" className="ink-border size-16 rounded-full object-cover object-top sm:size-20" style={{ background: tint }} />
+      ) : (
+        <span aria-hidden className="ink-border grid size-16 place-items-center rounded-full text-xl font-bold sm:size-20 sm:text-2xl" style={{ background: tint }}>
+          {initials(s.name)}
+        </span>
+      )}
+      <span className="mt-4 text-lg leading-tight font-bold">{s.name}</span>
+      <span className="mt-1 text-sm text-ink/70">{company(s)}</span>
+      {s.talk && <span className="mt-2 text-sm leading-snug italic">{s.talk}</span>}
+    </li>
   );
 }
 
 // Spans that make the closing card fill whatever is left of the last row (a full row when it's already complete)
-// at 4 columns on large screens. Static strings so Tailwind picks them up.
+// at 2 columns, and 4 on large screens. Static strings so Tailwind picks them up.
 const span4 = ["lg:col-span-4", "lg:col-span-3", "lg:col-span-2", "lg:col-span-1"];
 
 const shimmer = { opacity: [0.35, 0.7, 0.35] };
@@ -42,12 +149,10 @@ const shimmerTiming = { duration: 2.4, repeat: Infinity, ease: "easeInOut" as co
 // Closing card on this year's grid: hints that more speakers are on the way, in the same style as the
 // "lineup drops soon" teasers. It fills whatever is left of the last row (1 / 2 / 4 cols).
 function TeaserCard({ cells }: { cells: number }) {
-  const spans = `row-span-4 col-span-1 ${cells % 2 === 0 ? "sm:col-span-2" : "sm:col-span-1"} ${span4[cells % 4]}`;
+  const spans = `${cells % 2 === 0 ? "col-span-2" : "col-span-1"} ${span4[cells % 4]}`;
   return (
-    <motion.li
-      layout
-      transition={{ type: "spring", stiffness: 340, damping: 32 }}
-      className={`ink-border relative mb-3 flex flex-col justify-center rounded-[22px] bg-(--color-pastel-blue) p-5 sm:p-6 ${spans}`}
+    <li
+      className={`ink-border relative flex flex-col justify-center rounded-[22px] border-dashed bg-(--color-pastel-blue) p-5 sm:p-6 ${spans}`}
     >
       <Globe size={40} aria-hidden className="absolute top-5 right-5 sm:top-6 sm:right-6" />
       <span aria-hidden className="flex -space-x-3">
@@ -71,7 +176,7 @@ function TeaserCard({ cells }: { cells: number }) {
         <motion.span animate={shimmer} transition={{ ...shimmerTiming, delay: 0.3 }} className="block h-2.5 w-1/2 max-w-44 rounded-full bg-ink/25" />
       </span>
       <span className="mt-4 text-[15px] leading-snug">A few more names are locked in and sworn to secrecy. The reveal drops soon, so keep an eye on this space.</span>
-    </motion.li>
+    </li>
   );
 }
 
@@ -80,7 +185,6 @@ const previewCount = 8;
 
 /** `preview`: this year's first few speakers and a link to /speakers (home page). `heading`: h1 on the speakers page. */
 export default function Speakers({ preview = false, heading: Heading = "h2" }: { preview?: boolean; heading?: "h1" | "h2" }) {
-  const [open, setOpen] = useState<string | null>(null);
   const [share, setShare] = useState<Speaker | null>(null);
   const [year, setYear] = useState(() => (editions.find((e) => e.year === currentYear && e.list.length) ?? editions.find((e) => e.list.length) ?? editions[0])?.year);
   const edition = editions.find((e) => e.year === year);
@@ -95,17 +199,10 @@ export default function Speakers({ preview = false, heading: Heading = "h2" }: {
 
   return (
     <section id="speakers" aria-labelledby="speakers-title" className="mx-auto max-w-6xl px-5 pb-20 sm:pb-32">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div className="flex items-end gap-3 sm:gap-5">
-          <Heading id="speakers-title" className="max-w-[14ch] text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.035em]">
-            {edition.title}
-          </Heading>
-          <Sticker id="kathakali" className="h-24 w-auto shrink-0 sm:h-36" tilt={8} />
-        </div>
-        <p className="max-w-[40ch] text-lg text-ink/75">
-          {speakers.intro}
-        </p>
-      </div>
+      <SectionHead as={Heading} id="speakers-title" label="Speakers" title={edition.title} lead={speakers.intro} art="kathakali" tilt={8}>
+        {edition.list.length > 0 && <Chip tone="track">{edition.list.length} speakers</Chip>}
+        {!preview && editions.length > 1 && <Chip>{editions.length} editions</Chip>}
+      </SectionHead>
 
       {!preview && editions.length > 1 && (
         <div role="group" aria-label="Edition" className="mt-8 flex flex-wrap gap-2 sm:mt-10">
@@ -118,7 +215,6 @@ export default function Speakers({ preview = false, heading: Heading = "h2" }: {
                 aria-pressed={on}
                 onClick={() => {
                   setYear(e.year);
-                  setOpen(null);
                   setShare(null);
                 }}
                 className={`ink-border relative inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-[15px] font-medium transition-colors ${on ? "text-paper" : "bg-white hover:bg-ink/5"}`}
@@ -146,132 +242,16 @@ export default function Speakers({ preview = false, heading: Heading = "h2" }: {
           </p>
         </motion.div>
       ) : (
-        <LayoutGroup>
-          <ul
-            key={edition.year}
-            className={`mt-6 grid grid-flow-dense ${featured ? "grid-cols-1 gap-x-3 sm:grid-cols-2 lg:grid-cols-4" : "grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"}`}
-          >
-            {list.map((s) => {
-              const on = open === s.name;
-              const tint = s.track ? trackColor[s.track].soft : "var(--color-pastel-yellow)";
-              const canExpand = Boolean(featured && (s.bio || s.linkedin));
-              const panel = (
-                <AnimatePresence initial={false}>
-                  {on && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0, transition: { delay: 0.12 } }}
-                      exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                      className={`border-t-[1.5px] border-ink/15 pt-3 ${featured ? "relative z-10 mt-4" : "mx-4 mb-4 sm:mx-5 sm:mb-5"}`}
-                    >
-                      {featured && s.bio && <p className="text-base leading-relaxed text-ink/80">{s.bio}</p>}
-                      {featured && (
-                        <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:gap-3">
-                          {s.linkedin && (
-                            <a href={s.linkedin} target="_blank" rel="noopener" className="ink-border min-h-11 rounded-full bg-white px-4 py-2.5 text-sm font-bold transition-transform active:scale-95">
-                              LinkedIn
-                            </a>
-                          )}
-                          <button type="button" onClick={() => setShare(s)} className="ink-border min-h-11 rounded-full bg-ink px-4 py-2.5 text-sm font-bold text-paper transition-transform active:scale-95">
-                            Download share card
-                          </button>
-                        </div>
-                      )}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              );
-              const plus = canExpand && (
-                <motion.span aria-hidden animate={{ rotate: on ? 135 : 0 }} transition={{ type: "spring", stiffness: 420, damping: 28 }} className="grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] border-ink text-lg leading-none">
-                  +
-                </motion.span>
-              );
-              const company = (
-                <>
-                  {s.role}
-                  {s.role && s.org && ", "}
-                  {s.org && <strong className="font-bold text-ink">{s.org}</strong>}
-                </>
-              );
-              // This year's cards share four rows (photo, name, title, tags) with their neighbours, so each
-              // line starts at the same height even when a name or title wraps. The button overlays the card.
-              if (featured) {
-                return (
-                  <motion.li
-                    layout
-                    key={s.name}
-                    transition={{ type: "spring", stiffness: 340, damping: 32 }}
-                    animate={{ backgroundColor: on ? googleTint(s.name).fill : "#ffffff" }}
-                    className={`ink-border relative isolate row-span-4 mb-3 grid min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-subgrid gap-y-0 rounded-[22px] p-5 sm:p-6 ${on ? "sm:col-span-2" : ""}`}
-                  >
-                    <button
-                      type="button"
-                      disabled={!canExpand}
-                      aria-label={s.name}
-                      aria-expanded={canExpand ? on : undefined}
-                      onClick={() => setOpen(on ? null : s.name)}
-                      className="absolute inset-0 z-[1] rounded-[22px]"
-                    />
-                    <motion.span layout="position" className="flex w-full items-start justify-between gap-3">
-                      <Portrait speaker={s} featured tint={tint} />
-                      {plus}
-                    </motion.span>
-                    <motion.span layout="position" className="mt-4 block text-xl leading-tight font-bold sm:text-2xl">
-                      {s.name}
-                    </motion.span>
-                    <motion.span layout="position" className="mt-1 block text-sm text-ink/70">
-                      {company}
-                    </motion.span>
-                    <div>
-                      {!!s.badges?.length && (
-                        <motion.span layout="position" className="mt-3 flex flex-wrap gap-1.5">
-                          {s.badges.map((b) => (
-                            <span key={b} className="rounded-full border-[1.5px] border-ink/25 bg-white px-2.5 py-1 text-xs leading-tight text-ink/80">
-                              {b}
-                            </span>
-                          ))}
-                        </motion.span>
-                      )}
-                      {panel}
-                    </div>
-                  </motion.li>
-                );
-              }
-              return (
-                <motion.li
-                  layout
-                  key={s.name}
-                  transition={{ type: "spring", stiffness: 340, damping: 32 }}
-                  className={`ink-border min-w-0 overflow-hidden rounded-[22px] bg-white ${on ? "col-span-2" : ""}`}
-                >
-                  <div className="flex h-full flex-col">
-                    <button
-                      type="button"
-                      disabled={!canExpand}
-                      aria-expanded={canExpand ? on : undefined}
-                      onClick={() => setOpen(on ? null : s.name)}
-                      className="flex h-full w-full min-w-0 flex-col p-4 text-left sm:p-5"
-                    >
-                      <motion.span layout="position" className="flex w-full items-start justify-between gap-3">
-                        <Portrait speaker={s} featured={false} tint={tint} />
-                        {plus}
-                      </motion.span>
-                      <motion.span layout="position" className="mt-4 block text-lg leading-tight font-bold">
-                        {s.name}
-                      </motion.span>
-                      <motion.span layout="position" className="mt-1 block text-sm text-ink/70">
-                        {company}
-                      </motion.span>
-                    </button>
-
-                    {panel}
-                  </div>
-                </motion.li>
-              );
-            })}
-            {featured && !preview && <TeaserCard cells={list.length + (open ? 1 : 0)} />}
-          </ul>
-        </LayoutGroup>
+        <ul key={edition.year} className={`${preview || !editions.length ? "mt-8 sm:mt-10" : "mt-6"} grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4`}>
+          {list.map((s, i) =>
+            featured ? (
+              <SpeakerCard key={s.name} s={s} index={i} onShare={() => setShare(s)} />
+            ) : (
+              <PastCard key={s.name} s={s} />
+            ),
+          )}
+          {featured && !preview && <TeaserCard cells={list.length} />}
+        </ul>
       )}
 
       {preview && (

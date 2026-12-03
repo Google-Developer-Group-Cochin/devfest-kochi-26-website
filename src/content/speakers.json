@@ -14,7 +14,7 @@
             "GDE, Flutter & Dart",
             "Organizer, Flutter UAE"
           ],
-          "talk": "TBA. Title loading from the server. Please enjoy this spinner.",
+          "talk": "The Future of Mobile Is On-Device LLMs",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/divyanshub024",
           "photo": "/speakers/divyanshu-bhargava-2026.jpg"
@@ -27,7 +27,7 @@
             "GDE, Cloud",
             "Google Cloud Champion Innovator"
           ],
-          "talk": "TBA. Deploying the title… build failed. Retrying in the cloud.",
+          "talk": "Build, Evaluate, Deploy: The Complete Agent Development Lifecycle with ADK and Agents CLI",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/sanketbisne",
           "photo": "/speakers/sanket-bisne-2026.jpg"
@@ -41,7 +41,7 @@
             "Qualcomm Ambassador",
             "Co-founder, MakerGram"
           ],
-          "talk": "TBA. This talk is stuck in a breadboard. Please don't touch the jumper wires.",
+          "talk": "Build Physical AI with Arduino and Edge Impulse",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/salmanfarisvp",
           "photo": "/speakers/salman-faris-2026.jpg"
@@ -54,7 +54,7 @@
             "GDE, AI/ML",
             "Women Techmakers Ambassador"
           ],
-          "talk": "TBA. We asked an AI for the title. It replied “Great question!” and nothing else.",
+          "talk": "Beyond Text: Building Multimodal AI Agents with Gemini Live API and Gemini Omni",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/geetakakrani",
           "photo": "/speakers/geeta-kakrani-2026.jpg"
@@ -94,7 +94,7 @@
             "Speaker & Tech Blogger",
             "Ex-Technology Analyst, Infosys"
           ],
-          "talk": "TBA. The title is under maintenance. Have you tried turning it off and on again?",
+          "talk": "Beyond Guardrails: Seven Pillars for Securing DevOps Agents",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/sudhishnnair",
           "photo": "/speakers/sudhish-nair-2026.jpg"
@@ -120,7 +120,7 @@
           "badges": [
             "Founding Member, DevRelSquad"
           ],
-          "talk": "TBA. Our model predicts the title with 99% confidence. It is wrong.",
+          "talk": "Trust, but verify: guardrails for AI-written code with Google Antigravity and SonarQube",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/akash-kamerkar-datascientist",
           "photo": "/speakers/akash-kamerkar-2026.jpg"
@@ -134,7 +134,7 @@
             "AWS Solutions Architect",
             "Azure Security Engineer"
           ],
-          "talk": "TBA. The title failed the security scan. Redacted until further notice.",
+          "talk": "MicroVMs for Agents: Why Every Tool Call Deserves Its Own Kernel",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/poushali-chattopadhyay",
           "photo": "/speakers/poushali-chattopadhyay-2026.jpg"
@@ -146,7 +146,7 @@
           "badges": [
             "NIT Trichy"
           ],
-          "talk": "TBA. Still converging. Gradient descent says just one more step.",
+          "talk": "Reconstructing the Unseen: Convex Optimization and Regularization in Medical Imaging",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/g-pavithra-703522191",
           "photo": "/speakers/g-pavithra-2026.jpg"
@@ -158,7 +158,7 @@
           "badges": [
             "Ex-Lead, Friends of Figma India"
           ],
-          "talk": "TBA. Title is in stealth mode. Raising a pre-seed round to reveal it.",
+          "talk": "The Death of the Technical Moat",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/advaithu",
           "photo": "/speakers/advaith-u-2026.jpg"
@@ -171,7 +171,7 @@
             "Google AI Mentor",
             "Full Stack Developer & AI Engineer"
           ],
-          "talk": "TBA. Will be finished five minutes before the deadline, hackathon style.",
+          "talk": "The Winner's Playbook for Building Agentic AI with Google ADK",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/yashthakare",
           "photo": "/speakers/yash-thakare-2026.jpg"
@@ -180,7 +180,7 @@
           "name": "Mathews Shaji",
           "role": "Senior Platform Engineering Lead",
           "org": "CloudPositive",
-          "talk": "TBA. It works on my machine. The title has not been deployed yet.",
+          "talk": "Small Model, Big Recall: Building On-Device AI Search with EmbeddingGemma 2",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/mathews-shaji",
           "photo": "/speakers/mathews-shaji-2026.jpg",
@@ -207,7 +207,7 @@
           "badges": [
             "Core Team, AWS User Group Trivandrum"
           ],
-          "talk": "TBA. The title is in quarantine. Our threat model flagged it as too interesting.",
+          "talk": "Beyond Intelligence: Securing the AI Agents on Google Cloud",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/chitravsnair",
           "photo": "/speakers/chitra-vs-nair-2026.jpg"
@@ -220,7 +220,7 @@
             "GDE, Firebase",
             "Women Techmakers Ambassador"
           ],
-          "talk": "TBA. The title is waiting for Gradle sync. Please do not invalidate caches.",
+          "talk": "Keep It Local: RAG Without the Round Trip",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/droidyayu",
           "photo": "/speakers/ayushi-gupta-2026.jpg"

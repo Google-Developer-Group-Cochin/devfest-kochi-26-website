@@ -31,12 +31,22 @@ export type Session = {
   start: string;
   end: string;
   title: string;
-  kind: "keynote" | "talk" | "workshop" | "break" | "community";
-  track?: TrackId;
+  kind: "keynote" | "talk" | "lightning" | "workshop" | "panel" | "sponsor" | "break" | "community";
+  /** Empty for sessions everyone attends; otherwise the hall it runs in. */
   room?: string;
+  /** Session code from the organisers' sheet, e.g. T01-S01. */
+  code?: string;
+  /** Names exactly as on the speakers list, so the agenda can show their photo and title. */
+  speakers?: string[];
+  /** Who leads a session that has no speaker card (sponsor talk, closing note). */
+  host?: string;
 };
 
-export const agenda = agendaJson as Session[];
+/** Halls in the order they first appear in agenda.json. */
+export const rooms = [...new Set((agendaJson as Session[]).flatMap((s) => (s.room ? [s.room] : [])))];
+
+// Sorted by start time; sessions that start together keep their agenda.json order.
+export const agenda = [...(agendaJson as Session[])].sort((a, b) => a.start.localeCompare(b.start));
 
 export type Speaker = {
   name: string;
@@ -54,7 +64,7 @@ export const speakers = speakersJson as { intro: string; editions: { year: strin
 
 /* TODO before the event: "TBA" blocks that are still pending. Set one to false to hide it, true to show it.
    Hidden code is kept, not deleted, so we don't forget it.
-   - lineup (hidden): the "The lineup drops soon" section (ComingSoon.tsx) and its nav link. Tracks and agenda are still to be announced. */
+   - lineup (hidden): the "The lineup drops soon" section (ComingSoon.tsx) and its nav link. Tracks are still to be announced. */
 export const showTba = { lineup: false };
 
 export const road: { date: string; title: string; detail: string; photo?: string; caption?: string }[] = roadJson;

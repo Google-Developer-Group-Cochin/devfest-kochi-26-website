@@ -148,11 +148,14 @@ content:
     type: file
     path: src/content/agenda.json
     format: json
-    list: true
+    list:
+      collapsible:
+        collapsed: true
+        summary: "{start} {title}"
     fields:
       - { name: start, component: clock, required: true }
       - { name: end, component: clock, required: true }
-      - { name: title, type: string, required: true }
+      - { name: title, type: string, required: true, description: "Write \"to be announced\" in it while the title isn't final; it shows in italics." }
       - name: kind
         type: select
         required: true
@@ -160,11 +163,16 @@ content:
           values:
             - { name: keynote, label: Keynote }
             - { name: talk, label: Talk }
+            - { name: lightning, label: Lightning talk }
             - { name: workshop, label: Workshop }
+            - { name: panel, label: Panel }
+            - { name: sponsor, label: Sponsor talk }
             - { name: break, label: Break }
-            - { name: community, label: Community }
-      - { name: track, component: track, description: Leave empty for sessions everyone attends. }
-      - { name: room, type: string }
+            - { name: community, label: "Everyone (opening, photo, closing)" }
+      - { name: room, label: Hall, type: string, description: "Leave empty for sessions everyone attends. Sessions with a hall are shown side by side, one column per hall. Spell each hall the same way every time." }
+      - { name: code, label: Session code, type: string, description: "From the organisers' sheet, e.g. T01-S01" }
+      - { name: speakers, type: string, list: true, description: "Names exactly as on the Speakers list, so their photo and title show up." }
+      - { name: host, label: Led by, type: string, description: "For someone without a speaker card, e.g. the sponsor talk or closing note." }
 
   - name: tracks
     label: Tracks

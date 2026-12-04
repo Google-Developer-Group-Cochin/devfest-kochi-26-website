@@ -241,3 +241,14 @@ html.lenis, html.lenis body { height: auto; }
   animation-duration: 420ms;
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
+/* Venue map: the route marches toward the pin, which pulses and bobs. */
+.venue-route { stroke-dasharray: 2 16; animation: venue-march 1.2s linear infinite; }
+.venue-pulse { transform-box: fill-box; transform-origin: center; animation: venue-pulse 2.2s ease-out infinite; }
+.venue-pin { animation: venue-bob 2.2s ease-in-out infinite; }
+@keyframes venue-march { to { stroke-dashoffset: -18; } }
+@keyframes venue-pulse { 0% { transform: scale(0.4); opacity: 0.4; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes venue-bob { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .venue-route, .venue-pulse, .venue-pin { animation: none; }
+  .venue-pulse { opacity: 0.15; }
+}

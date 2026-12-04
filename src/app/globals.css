@@ -252,3 +252,48 @@ html.lenis, html.lenis body { height: auto; }
   .venue-route, .venue-pulse, .venue-pin { animation: none; }
   .venue-pulse { opacity: 0.15; }
 }
+
+/* Partners: stickers pinned to a dotted board by a strip of tape (the role). The tape stays put; the sticker hangs
+   from it, tilted, and on hover swings straight with a small damped wobble, pivoting at the tape. */
+.partner-board {
+  background-image: radial-gradient(rgb(30 30 30 / 0.14) 1.4px, transparent 1.5px);
+  background-size: 18px 18px;
+}
+.partner-tape {
+  background: var(--tape);
+  rotate: var(--tape-tilt);
+  box-shadow: 1px 2px 0 rgb(30 30 30 / 0.25);
+}
+.partner-card {
+  rotate: var(--tilt);
+  transform-origin: 50% 0;
+  box-shadow: 5px 6px 0 var(--color-ink);
+  transition:
+    rotate 1.1s linear(0, 0.42 9%, 0.86 20%, 1.08 30%, 1.12 36%, 1.07 46%, 0.98 60%, 0.97 68%, 1.01 84%, 1),
+    box-shadow 0.3s;
+}
+@media (hover: hover) {
+  .partner-pin:hover .partner-card {
+    rotate: 0deg;
+    box-shadow: 7px 9px 0 var(--color-ink);
+  }
+}
+.partner-pin:focus-visible .partner-card {
+  rotate: 0deg;
+}
+/* Touch screens: one gentle swing as the board scrolls into view, then back to the tilt. */
+@media (hover: none) {
+  [data-seen] .partner-card {
+    animation: partner-swing 1.3s ease-in-out var(--delay) both;
+  }
+}
+@keyframes partner-swing {
+  0%, 100% { rotate: var(--tilt); }
+  30% { rotate: calc(var(--tilt) + 2deg); }
+  58% { rotate: calc(var(--tilt) - 1deg); }
+  80% { rotate: calc(var(--tilt) + 0.4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .partner-card { transition: box-shadow 0.3s; }
+  [data-seen] .partner-card { animation: none; }
+}

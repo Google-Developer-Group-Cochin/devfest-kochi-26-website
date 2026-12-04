@@ -56,7 +56,7 @@ export default function Agenda({ heading: Heading = "h2" }: { heading?: "h1" | "
   const live = (s: Session) => now !== null && now >= Date.parse(at(s.start)) && now < Date.parse(at(s.end));
 
   return (
-    <section id="agenda" aria-labelledby="agenda-title" className="mx-auto max-w-[100rem] px-5 pb-20 sm:px-8 sm:pb-32">
+    <section id="agenda" aria-labelledby="agenda-title" className="mx-auto max-w-[84rem] px-5 pb-20 sm:px-8 sm:pb-32">
       <SectionHead
         as={Heading}
         id="agenda-title"

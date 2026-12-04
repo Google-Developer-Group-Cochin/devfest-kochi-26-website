@@ -35,7 +35,7 @@ Most of the site is edited without touching code. The event details, speakers, a
 
 The easiest way to edit them is [Pages CMS](https://app.pagescms.org). Sign in with GitHub, open this repository and edit the forms. Saving commits straight to `main`. Speaker photos you upload there go into `public/speakers/`. The form fields are defined in `.pages.yml`.
 
-The Team section has two lists: **Core team** (`organizers.json`) is always shown, and **Volunteers** (`team.json`, photos in `public/team/`, about 600px square) shows the first 8 with a "Show all" button for the rest, in the order of the list.
+The Team section has two lists: **Organizers** (`organizers.json`) is always shown, and **Volunteers** (`team.json`, photos in `public/team/`, about 600px square) shows the first 12 (the home page shows 2 and a "+N" link) with a "Show all" button for the rest, in the order of the list.
 
 You can also edit the JSON by hand and open a pull request.
 

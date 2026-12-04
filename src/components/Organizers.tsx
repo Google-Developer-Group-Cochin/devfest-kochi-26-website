@@ -42,7 +42,7 @@ function Social({ href, label, children }: { href: string; label: string; childr
   );
 }
 
-/** Core team: the lead cards. Big framed photo on a pastel card, like this year's speaker cards. */
+/** Organizers: the lead cards. Big framed photo on a pastel card, like this year's speaker cards. */
 function OrganizerCard({ o, tint }: { o: Organizer; tint: string }) {
   const comma = o.job.lastIndexOf(", ");
   return (
@@ -85,7 +85,7 @@ function OrganizerCard({ o, tint }: { o: Organizer; tint: string }) {
   );
 }
 
-/** A volunteer: one compact row (small round photo, name, title) so the core team leads the page. */
+/** A volunteer: one compact row (small round photo, name, title) so the organizers lead the page. */
 function MemberCard({ m, tint }: { m: Member; tint: string }) {
   return (
     <li className="ink-border flex min-w-0 items-center gap-3 rounded-[18px] bg-white p-2.5 pr-3">
@@ -127,7 +127,7 @@ const subhead = "mt-12 flex items-center gap-3 border-t-2 border-ink/10 pt-8 tex
 
 const memberGrid = "grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3";
 
-/** `heading`: h1 on the team page. `preview`: the core team, two volunteers and a "+N" link to /team (home page). */
+/** `heading`: h1 on the team page. `preview`: the organizers, two volunteers and a "+N" link to /team (home page). */
 export default function Organizers({ heading: Heading = "h2", preview: home = false }: { heading?: "h1" | "h2"; preview?: boolean }) {
   return (
     <section id="team" aria-labelledby="team-title" className="mx-auto max-w-6xl px-5 pb-20 sm:pb-32">
@@ -139,11 +139,11 @@ export default function Organizers({ heading: Heading = "h2", preview: home = fa
         lead="DevFest Kochi is run by volunteers from GDG Cochin, the Google Developer Group for Kochi."
         art="mattancherry"
       >
-        <Chip tone="track">{organizers.length} core team</Chip>
+        <Chip tone="track">{organizers.length} organizers</Chip>
         {volunteers.length > 0 && <Chip>{volunteers.length} volunteers</Chip>}
       </SectionHead>
 
-      <h3 className={subhead}>Core team</h3>
+      <h3 className={subhead}>Organizers</h3>
       <ul className="mt-6 grid gap-4 md:grid-cols-2 sm:gap-5">
         {organizers.map((o, i) => (
           <OrganizerCard key={o.name} o={o} tint={tints[i % tints.length]} />

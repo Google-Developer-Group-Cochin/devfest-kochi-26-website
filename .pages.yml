@@ -6,7 +6,7 @@ media:
     rename: safe
     categories: [image]
   - name: organizers
-    label: Core team photos
+    label: Organizer photos
     input: public/organizers
     output: /organizers
     rename: safe
@@ -110,7 +110,7 @@ content:
               - { name: photo, type: image, options: { media: speakers }, description: Square photo works best. Leave empty to show initials. }
 
   - name: organizers
-    label: Core team
+    label: Organizers
     type: file
     path: src/content/organizers.json
     format: json

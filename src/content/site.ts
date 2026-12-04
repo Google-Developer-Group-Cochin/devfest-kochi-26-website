@@ -3,6 +3,7 @@ import agendaJson from "./agenda.json";
 import eventJson from "./event.json";
 import faqsJson from "./faqs.json";
 import filmJson from "./film.json";
+import partnersJson from "./partners.json";
 import roadJson from "./road.json";
 import roomsJson from "./rooms.json";
 import speakersJson from "./speakers.json";
@@ -77,6 +78,8 @@ export const road: { date: string; title: string; detail: string; photo?: string
 export const film: { photo: string; caption?: string }[] = filmJson;
 
 export const faqs: { q: string; a: string }[] = faqsJson;
+
+export const partners: { name: string; role: string; logo: string; url?: string }[] = partnersJson;
 
 // Illustrations live in public/kochi/<id>.svg; w and h are their viewBox sizes.
 // KochiArt animates them piece by piece: the first <path> must be the black silhouette, the rest the fills.

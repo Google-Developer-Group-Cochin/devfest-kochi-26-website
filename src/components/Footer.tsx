@@ -3,7 +3,7 @@ import { event } from "@/content/site";
 import { sitePages } from "./site-pages";
 import { GdgLogo } from "./shapes";
 
-const site = [{ href: "/", label: "Home" }, ...sitePages.slice(0, 3), { href: "/#venue", label: "Venue" }, ...sitePages.slice(3)];
+const site = [{ href: "/", label: "Home" }, ...sitePages];
 
 const elsewhere = [
   { href: event.ticketsUrl, label: "Tickets on KonfHub" },

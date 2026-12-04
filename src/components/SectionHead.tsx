@@ -13,6 +13,25 @@ export function Chip({ children, tone = "white" }: { children: ReactNode; tone?:
   );
 }
 
+/** An inner page's way back home. */
+export function Breadcrumb({ label }: { label: string }) {
+  return (
+    <nav aria-label="Breadcrumb" className="mb-4 font-mono text-sm text-ink-soft sm:mb-5">
+      <ol className="flex flex-wrap items-center gap-x-2">
+        <li>
+          <Link href="/" className="underline-offset-4 transition-colors hover:text-ink hover:underline">
+            DevFest Kochi
+          </Link>
+        </li>
+        <li aria-hidden>/</li>
+        <li aria-current="page" className="text-ink">
+          {label}
+        </li>
+      </ol>
+    </nav>
+  );
+}
+
 /**
  * The one heading block every section and inner page uses, so they all start the same way.
  * As an h1 (an inner page) it carries a breadcrumb back home; as an h2 (a home-page section) a small label.
@@ -42,19 +61,7 @@ export default function SectionHead({
     <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 sm:gap-x-8">
       <div className="min-w-0">
         {page ? (
-          <nav aria-label="Breadcrumb" className="mb-4 font-mono text-sm text-ink-soft sm:mb-5">
-            <ol className="flex flex-wrap items-center gap-x-2">
-              <li>
-                <Link href="/" className="underline-offset-4 transition-colors hover:text-ink hover:underline">
-                  DevFest Kochi
-                </Link>
-              </li>
-              <li aria-hidden>/</li>
-              <li aria-current="page" className="text-ink">
-                {label}
-              </li>
-            </ol>
-          </nav>
+          <Breadcrumb label={label} />
         ) : (
           <p className="mb-4 flex items-center gap-2 font-mono text-sm text-ink-soft sm:mb-5">
             <span aria-hidden className="size-2.5 rounded-full border-[1.5px] border-ink bg-(--track) transition-colors duration-500" />

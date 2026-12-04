@@ -13,7 +13,7 @@ export default function Explore({ current }: { current?: string }) {
         </h2>
         <p className="font-mono text-sm text-ink-soft max-sm:hidden">DevFest Kochi &apos;26</p>
       </div>
-      <ul className={`mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 ${pages.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+      <ul className={`mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 ${pages.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-3"}`}>
         {pages.map((p) => (
           <li key={p.href}>
             <Link
@@ -21,7 +21,7 @@ export default function Explore({ current }: { current?: string }) {
               className="group ink-border flex h-full items-center gap-4 rounded-[22px] bg-white p-4 transition-[translate,box-shadow] hover:-translate-y-1 hover:shadow-[4px_5px_0_var(--color-ink)] active:translate-y-0 active:shadow-none sm:flex-col sm:items-start sm:p-5"
             >
               <span aria-hidden className="ink-border grid size-16 shrink-0 place-items-center rounded-2xl sm:size-20" style={{ background: p.tint }}>
-                <KochiArt id={p.art} instant className="h-[70%] w-auto max-w-[80%]" />
+                <KochiArt id={p.art} instant className="h-11 w-auto max-w-[80%] sm:h-14" />
               </span>
               <span className="min-w-0 flex-1 sm:w-full">
                 <span className="flex items-center justify-between gap-3 text-xl font-bold tracking-tight">

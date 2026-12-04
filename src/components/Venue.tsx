@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { agenda, event } from "@/content/site";
+import { Breadcrumb } from "./SectionHead";
 import { GdgLogo } from "./shapes";
 import { useNow } from "./use-now";
 
@@ -111,7 +112,7 @@ function Action({ icon, label, main, ...rest }: { icon: ReactNode; label: string
   );
 }
 
-export default function Venue() {
+export default function Venue({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
   const now = useNow();
   const phone = usePhone();
   const [toast, setToast] = useState<string | null>(null);
@@ -155,13 +156,17 @@ export default function Venue() {
     <section id="venue" aria-labelledby="venue-title" className="mx-auto max-w-[76rem] px-5 pb-20 sm:pb-32">
       <div className="mb-5 flex flex-col gap-4 min-[901px]:mb-7 min-[901px]:flex-row min-[901px]:items-end min-[901px]:justify-between min-[901px]:gap-8">
         <div>
-          <p className="mb-3 flex items-center gap-2 text-sm font-medium tracking-wide text-[#1a73e8]">
-            <PinIcon size={16} />
-            Venue
-          </p>
-          <h2 id="venue-title" className="text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.02] font-bold tracking-[-0.03em]">
+          {Heading === "h1" ? (
+            <Breadcrumb label="Venue" />
+          ) : (
+            <p className="mb-3 flex items-center gap-2 text-sm font-medium tracking-wide text-[#1a73e8]">
+              <PinIcon size={16} />
+              Venue
+            </p>
+          )}
+          <Heading id="venue-title" className="text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.02] font-bold tracking-[-0.03em]">
             Find us in <span className="font-normal text-ink-soft">{area}</span>.
-          </h2>
+          </Heading>
         </div>
         <div className="flex flex-wrap gap-2.5 min-[901px]:justify-end">
           <span className="inline-flex items-center gap-2 rounded-full border border-[#e6e1d6] bg-white px-4 py-2.5 text-[15px] font-medium whitespace-nowrap max-[420px]:px-3 max-[420px]:py-2 max-[420px]:text-sm">

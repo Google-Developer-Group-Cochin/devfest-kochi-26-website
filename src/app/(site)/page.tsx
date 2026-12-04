@@ -1,15 +1,17 @@
-import BadgeMaker from "@/components/BadgeMaker";
 import ComingSoon from "@/components/ComingSoon";
-import Faq from "@/components/Faq";
-import Footer from "@/components/Footer";
+import Explore from "@/components/Explore";
 import Hero from "@/components/Hero";
 import Intro from "@/components/Intro";
-import { Skyline } from "@/components/Kochi";
-import Nav from "@/components/Nav";
+import LegacyHash from "@/components/LegacyHash";
 import Organizers from "@/components/Organizers";
 import Speakers from "@/components/Speakers";
 import Venue from "@/components/Venue";
-import { event, seoDescription, showTba, siteUrl } from "@/content/site";
+import { event, seoDescription, seoTitle, showTba, siteUrl, speakers } from "@/content/site";
+import { pageMeta } from "../page-meta";
+
+export const metadata = pageMeta({ title: seoTitle, description: seoDescription, path: "/" });
+
+const lineup = speakers.editions.find((e) => e.year === event.start.slice(0, 4))?.list ?? [];
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -36,25 +38,21 @@ const jsonLd = {
   },
   organizer: { "@type": "Organization", name: event.host, url: event.communityUrl, email: event.email },
   offers: { "@type": "Offer", url: event.ticketsUrl, availability: "https://schema.org/InStock" },
+  ...(lineup.length && { performer: lineup.map((s) => ({ "@type": "Person", name: s.name })) }),
 };
 
 export default function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <Nav />
-      <main id="main">
-        <Hero />
-        <Intro />
-        {showTba.lineup && <ComingSoon />}
-        <Speakers />
-        <Organizers />
-        <BadgeMaker />
-        <Venue />
-        <Faq />
-      </main>
-      <Skyline />
-      <Footer />
+      <LegacyHash />
+      <Hero />
+      <Intro />
+      {showTba.lineup && <ComingSoon />}
+      <Speakers preview />
+      <Venue />
+      <Organizers preview />
+      <Explore />
     </>
   );
 }

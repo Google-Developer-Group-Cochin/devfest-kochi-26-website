@@ -3,6 +3,7 @@
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
 import { event, kochi } from "@/content/site";
+import SectionHead from "./SectionHead";
 import { braceD, gdgPieces as pieces } from "./shape-data";
 import { tabPath } from "./shapes";
 
@@ -223,7 +224,17 @@ function draw(
   }
 }
 
-export default function BadgeMaker() {
+// Numbered step labels down the form, so it reads as a short sequence.
+const step = "flex items-center gap-2.5 font-mono text-sm text-ink-soft";
+const rule = "my-6 border-t-[1.5px] border-ink/10";
+const Num = ({ n }: { n: number }) => (
+  <span aria-hidden className="grid size-6 place-items-center rounded-full border-[1.5px] border-ink bg-(--track-soft) text-xs text-ink transition-colors duration-500">
+    {n}
+  </span>
+);
+
+/** `heading`: h1 on the badge page. */
+export default function BadgeMaker({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [name, setName] = useState("");
   const [role, setRole] = useState(roles[0]);
@@ -308,28 +319,26 @@ export default function BadgeMaker() {
 
   return (
     <section id="badge" aria-labelledby="badge-title" className="mx-auto max-w-6xl px-5 pb-20 sm:pb-32">
-      <div className="grid items-center gap-12 md:grid-cols-[1fr_1.05fr]">
-        <div>
-          <h2 id="badge-title" className="text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.035em]">
-            Make it official
-          </h2>
-          <p className="mt-4 max-w-[42ch] text-lg text-ink/75">Make your attendee card and post it with #DevFestKochi.</p>
+      <SectionHead as={Heading} id="badge-title" label="Badge" title="Make it official" lead="Make your attendee card and post it with #DevFestKochi." />
 
-          <label className="mt-8 block">
-            <span className="font-mono text-sm text-ink-soft">Your name</span>
+      <div className="mt-8 grid items-start gap-8 sm:mt-12 md:grid-cols-[1fr_1.05fr] md:gap-12">
+        <div className="ink-border rounded-[22px] bg-white p-5 sm:p-7">
+          <label className="block">
+            <span className={step}><Num n={1} />Your name</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={40}
               autoComplete="name"
               placeholder="Your name"
-              className="ink-border mt-1.5 block w-full rounded-full bg-white px-5 py-3 text-lg outline-none placeholder:text-ink/35 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
+              className="ink-border mt-3 block w-full rounded-full bg-white px-5 py-3 text-lg outline-none placeholder:text-ink/35 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-blue"
             />
           </label>
 
-          <fieldset className="mt-6">
-            <legend className="font-mono text-sm text-ink-soft">I&apos;m a</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
+          <hr className={rule} />
+          <fieldset>
+            <legend className={step}><Num n={2} />I&apos;m a</legend>
+            <div className="mt-3 flex flex-wrap gap-2">
               {roles.map((r) => (
                 <label key={r.id} className="cursor-pointer">
                   <input type="radio" name="role" className="peer sr-only" checked={role.id === r.id} onChange={() => setRole(r)} />
@@ -344,9 +353,10 @@ export default function BadgeMaker() {
             </div>
           </fieldset>
 
-          <fieldset className="mt-6">
-            <legend className="font-mono text-sm text-ink-soft">Add a bit of Kochi</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
+          <hr className={rule} />
+          <fieldset>
+            <legend className={step}><Num n={3} />Add a bit of Kochi</legend>
+            <div className="mt-3 flex flex-wrap gap-2">
               {[null, ...kochi.map((k) => k.id)].map((id) => {
                 const k = kochi.find((x) => x.id === id);
                 return (
@@ -367,9 +377,10 @@ export default function BadgeMaker() {
             </div>
           </fieldset>
 
-          <fieldset className="mt-6">
-            <legend className="font-mono text-sm text-ink-soft">Your photo (optional)</legend>
-            <div className="mt-2 flex flex-wrap items-center gap-4">
+          <hr className={rule} />
+          <fieldset>
+            <legend className={step}><Num n={4} />Your photo (optional)</legend>
+            <div className="mt-3 flex flex-wrap items-center gap-4">
               <label className="cursor-pointer">
                 <input type="file" accept="image/*" className="peer sr-only" onChange={upload} />
                 <span className="ink-border inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-5 pl-1.5 transition-transform peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue active:scale-95">
@@ -396,7 +407,8 @@ export default function BadgeMaker() {
             </p>
           </fieldset>
 
-          <div className="mt-8 flex flex-wrap gap-3">
+          <hr className={rule} />
+          <div className="flex flex-wrap gap-3">
             <button type="button" onClick={download} className="ink-border rounded-full bg-ink px-6 py-3 font-bold text-paper transition-transform active:scale-95">
               Download PNG
             </button>
@@ -408,7 +420,7 @@ export default function BadgeMaker() {
           </div>
         </div>
 
-        <div className="[perspective:1200px]">
+        <div className="[perspective:1200px] max-md:order-first md:sticky md:top-28">
           <motion.div
             className="relative mx-auto w-full max-w-[460px] overflow-hidden rounded-[20px] ink-border"
             style={{ rotateX: rx, rotateY: ry }}

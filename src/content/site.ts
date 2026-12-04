@@ -4,6 +4,7 @@ import eventJson from "./event.json";
 import faqsJson from "./faqs.json";
 import filmJson from "./film.json";
 import roadJson from "./road.json";
+import roomsJson from "./rooms.json";
 import speakersJson from "./speakers.json";
 import tracksJson from "./tracks.json";
 
@@ -12,12 +13,15 @@ const ist = (local: string) => `${local}:00+05:30`;
 
 export const event = { ...eventJson, start: ist(eventJson.start), end: ist(eventJson.end) };
 
-// Vercel sets this at build time; it follows a custom domain once one is attached.
-export const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://devfest-kochi.vercel.app";
+// The one address search engines and share cards should use. Other domains on the project redirect here
+// (see next.config.ts). Fixed on purpose: Vercel's own production-URL variable picks whichever domain it likes.
+export const siteUrl = "https://devfestkochi.in";
 
-const year = event.start.slice(0, 4);
+export const year = event.start.slice(0, 4);
 const day = new Date(event.start).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 export const seoTitle = `DevFest Kochi ${year} · ${day}, ${event.place} | ${event.host}`;
+/** Title for an inner page, e.g. "Speakers · DevFest Kochi 2026 | GDG Cochin". */
+export const pageTitle = (name: string) => `${name} · DevFest Kochi ${year} | ${event.host}`;
 export const seoDescription = `DevFest Kochi ${year} by ${event.host}: a full day of talks and hands-on workshops on AI, Android, Flutter, Cloud and Web. ${event.dateLabel} at ${event.place}.`;
 
 export type TrackId = "ai" | "mobile" | "cloud" | "web";
@@ -28,12 +32,26 @@ export type Session = {
   start: string;
   end: string;
   title: string;
-  kind: "keynote" | "talk" | "workshop" | "break" | "community";
-  track?: TrackId;
+  kind: "keynote" | "talk" | "lightning" | "workshop" | "panel" | "sponsor" | "break" | "community";
+  /** Empty for sessions everyone attends; otherwise the hall it runs in. */
   room?: string;
+  /** Session code from the organisers' sheet, e.g. T01-S01. */
+  code?: string;
+  /** Names exactly as on the speakers list, so the agenda can show their photo and title. */
+  speakers?: string[];
+  /** Who leads a session that has no speaker card (sponsor talk, closing note). */
+  host?: string;
 };
 
-export const agenda = agendaJson as Session[];
+export type Room = { name: string; where?: string; about?: string; allDay?: boolean };
+
+/** Halls that run sessions, in rooms.json order; an agenda entry's room is one of these names. */
+export const rooms = (roomsJson as Room[]).filter((r) => !r.allDay);
+/** Spaces open the whole day (the Experience Zone), shown once above the schedule rather than in it. */
+export const allDayRooms = (roomsJson as Room[]).filter((r) => r.allDay);
+
+// Sorted by start time; sessions that start together keep their agenda.json order.
+export const agenda = [...(agendaJson as Session[])].sort((a, b) => a.start.localeCompare(b.start));
 
 export type Speaker = {
   name: string;
@@ -51,9 +69,8 @@ export const speakers = speakersJson as { intro: string; editions: { year: strin
 
 /* TODO before the event: "TBA" blocks that are still pending. Set one to false to hide it, true to show it.
    Hidden code is kept, not deleted, so we don't forget it.
-   - lineup (hidden): the "The lineup drops soon" section (ComingSoon.tsx) and its nav link. Tracks and agenda are still to be announced.
-   - team (showing): the "The team" volunteers placeholder under the organizers (Organizers.tsx). Replace it once the volunteers are added. */
-export const showTba = { lineup: false, team: true };
+   - lineup (hidden): the "The lineup drops soon" section (ComingSoon.tsx) and its nav link. Tracks are still to be announced. */
+export const showTba = { lineup: false };
 
 export const road: { date: string; title: string; detail: string; photo?: string; caption?: string }[] = roadJson;
 

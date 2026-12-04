@@ -24,8 +24,8 @@ Other commands:
 
 ## Where things are
 
-- `src/app/` has the page, layout, 404 page, fonts, global styles and the link preview image.
-- `src/components/` has each section of the page and the interactive bits.
+- `src/app/` has the layout, 404 page, fonts, global styles and the link preview image. The public pages live in `src/app/(site)/`: the home page, `/speakers`, `/team`, `/badge` and `/faq`, which share the nav and footer. Each page sets its own title, description and canonical URL with `pageMeta` (`src/app/page-meta.ts`). A new page also goes in `src/components/site-pages.ts`, which feeds the nav, the "Keep exploring" cards and the sitemap.
+- `src/components/` has each section and the interactive bits.
 - `src/content/` holds the text and data shown on the site as JSON.
 - `public/` has the images: Kochi illustrations, culture stickers, past event photos and speaker photos.
 
@@ -34,6 +34,8 @@ Other commands:
 Most of the site is edited without touching code. The event details, speakers, agenda, tracks, past editions timeline, film roll photos and FAQ all come from JSON files in `src/content/`.
 
 The easiest way to edit them is [Pages CMS](https://app.pagescms.org). Sign in with GitHub, open this repository and edit the forms. Saving commits straight to `main`. Speaker photos you upload there go into `public/speakers/`. The form fields are defined in `.pages.yml`.
+
+The Team section has two lists: **Organizers** (`organizers.json`) is always shown, and **Volunteers** (`team.json`, photos in `public/team/`, about 600px square) shows the first 12 (the home page shows 2 and a "+N" link) with a "Show all" button for the rest, in the order of the list.
 
 You can also edit the JSON by hand and open a pull request.
 

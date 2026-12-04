@@ -10,13 +10,8 @@ import DateText from "./DateText";
 import { sitePages } from "./site-pages";
 import { GdgLogo } from "./shapes";
 
-// Venue (and the lineup teaser, when it's on) stay sections of the home page; the rest are pages.
-const links = [
-  ...(showTba.lineup ? [{ href: "/#lineup", label: "Lineup" }] : []),
-  ...sitePages.slice(0, 3),
-  { href: "/#venue", label: "Venue" },
-  ...sitePages.slice(3),
-];
+// The lineup teaser (when it's on) is a section of the home page; the rest are pages.
+const links = [...(showTba.lineup ? [{ href: "/#lineup", label: "Lineup" }] : []), ...sitePages];
 
 /** A page link, or on the home page a plain #anchor so Lenis scrolls to the section smoothly. */
 function NavLink({ href, home, ...rest }: ComponentProps<"a"> & { href: string; home: boolean }) {

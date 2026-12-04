@@ -1,0 +1,7 @@
+[
+  { "name": "Agentic AI Foundation Kochi", "role": "Community partner", "logo": "/partners/aaif-kochi.png", "url": "https://luma.com/aaif-kochi" },
+  { "name": "Cloud Native Community Groups Kochi", "role": "Community partner", "logo": "/partners/cloud-native-kochi.png", "url": "https://community.cncf.io/cloud-native-kochi/" },
+  { "name": "JAIN (Deemed-to-be University), Kochi", "role": "Venue partner", "logo": "/partners/jain-university-kochi.png", "url": "https://www.jainuniversity.ac.in/kochi/" },
+  { "name": "MakeMyPass", "role": "Gamification partner", "logo": "/partners/makemypass.png", "url": "https://makemypass.com/" },
+  { "name": "Snapshare", "role": "AI photo delivery partner", "logo": "/partners/snapshare.png", "url": "https://snapshare.ai/" }
+]

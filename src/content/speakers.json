@@ -67,7 +67,7 @@
             "Co-organizer, CNCG Kochi",
             "Co-organizer, AAIF Kochi"
           ],
-          "talk": "TBA. Your title is on the way. The captain is two minutes away, for the last ten minutes.",
+          "talk": "Birds of a Feather: Being human in the age of AI",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/adarshkkumar",
           "photo": "/speakers/adarsh-k-kumar-2026.jpg"
@@ -81,7 +81,7 @@
             "Co-organizer, CNCG Kochi",
             "Co-organizer, AAIF Kochi"
           ],
-          "talk": "TBA. The AI platform is still thinking about the title. Do not refresh.",
+          "talk": "Birds of a Feather: Being human in the age of AI",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/ansilh",
           "photo": "/speakers/ansil-h-2026.jpg"
@@ -108,7 +108,7 @@
             "Co-organizer, AAIF Kochi",
             "Founder, xmigrate"
           ],
-          "talk": "TBA. The title is still in transit. It's somewhere between two ports.",
+          "talk": "Birds of a Feather: Being human in the age of AI",
           "track": "",
           "linkedin": "https://www.linkedin.com/in/iamvishnuks",
           "photo": "/speakers/vishnu-k-s-2026.jpg"
@@ -246,6 +246,30 @@
           "track": "",
           "linkedin": "https://www.linkedin.com/in/varsha-shaheen",
           "photo": "/speakers/varsha-shaheen-2026.jpg"
+        },
+        {
+          "name": "Muhammed Iqbal P B",
+          "role": "Solutions Architect",
+          "org": "Codeace",
+          "badges": [
+            "Organizer, GDG Cochin"
+          ],
+          "talk": "Decoupling Continuous Delivery with CDEvents",
+          "track": "",
+          "linkedin": "https://www.linkedin.com/in/iqbalpb",
+          "photo": "/speakers/muhammed-iqbal-p-b-2026.jpg"
+        },
+        {
+          "name": "Mohammed Shan",
+          "role": "Space Manager",
+          "org": "TinkerSpace Kochi",
+          "badges": [
+            "Speaker, IndiaFOSS 2026"
+          ],
+          "talk": "How the Community Ecosystem Works in Kochi",
+          "track": "",
+          "linkedin": "https://www.linkedin.com/in/m-shan",
+          "photo": "/speakers/mohammed-shan-2026.jpg"
         }
       ]
     },

@@ -17,6 +17,12 @@ media:
     output: /team
     rename: safe
     categories: [image]
+  - name: partners
+    label: Partner logos
+    input: public/partners
+    output: /partners
+    rename: safe
+    categories: [image]
   - name: memories
     label: Past DevFest photos
     input: public/memories
@@ -125,6 +131,21 @@ content:
       - { name: photo, type: image, options: { media: organizers }, description: Square photo works best. Leave empty to show initials. }
       - { name: linkedin, label: LinkedIn URL, type: string, description: "Full profile URL, e.g. https://www.linkedin.com/in/your-name" }
       - { name: x, label: X URL, type: string, description: "Full profile URL, e.g. https://x.com/your-handle" }
+
+  - name: partners
+    label: Partners
+    type: file
+    path: src/content/partners.json
+    format: json
+    list:
+      collapsible:
+        collapsed: true
+        summary: "{name} ({role})"
+    fields:
+      - { name: name, type: string, required: true }
+      - { name: role, type: string, required: true, description: "Shown on the card. Cards that say exactly Community partner get the wider top row." }
+      - { name: logo, type: image, required: true, options: { media: partners }, description: A dark logo on a transparent or white background. }
+      - { name: url, label: Website, type: string }
 
   - name: team
     label: Volunteers

@@ -12,14 +12,6 @@ export const XLogo = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
-/** A card with a down arrow: "get the share card". */
-export const CardIcon = ({ size = 16 }: { size?: number }) => (
-  <svg aria-hidden width={size} height={size} viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="2.5" y="2" width="13" height="14" rx="2.5" />
-    <path d="M9 5.5v6M6.5 9 9 11.5 11.5 9" />
-  </svg>
-);
-
 /** A calendar page with a plus: "add to calendar". */
 export const CalendarAdd = ({ size = 16 }: { size?: number }) => (
   <svg aria-hidden width={size} height={size} viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

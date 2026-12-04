@@ -4,10 +4,9 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 import { event, speakers, type Speaker } from "@/content/site";
-import { CardIcon, LinkedIn } from "./icons";
+import { LinkedIn } from "./icons";
 import SectionHead, { Chip } from "./SectionHead";
 import { Globe } from "./shapes";
-import SpeakerShare from "./SpeakerShare";
 import { trackColor } from "./Tracks";
 
 const initials = (name: string) =>
@@ -31,8 +30,7 @@ const company = (s: Speaker) => (
 
 /**
  * This year's speaker: a pastel trading card. Photo framed in ink with their top credential on it,
- * then name, title, the rest of their credentials, and the two things you can do (share card, LinkedIn)
- * out in the open.
+ * then name, title, the rest of their credentials, and a LinkedIn link.
  */
 // The four Google pastels in turn, so the grid reads as an even mix rather than whatever the name hash picks.
 const cardTints = [
@@ -42,7 +40,7 @@ const cardTints = [
   { fill: "#ccf6c5", accent: "#5cdb6d" },
 ];
 
-function SpeakerCard({ s, index, onShare }: { s: Speaker; index: number; onShare: () => void }) {
+function SpeakerCard({ s, index }: { s: Speaker; index: number }) {
   const { fill, accent } = cardTints[index % cardTints.length];
   const [top, ...rest] = s.badges ?? [];
   return (
@@ -95,23 +93,16 @@ function SpeakerCard({ s, index, onShare }: { s: Speaker; index: number; onShare
           </p>
         )}
         <div className="mt-auto flex items-center gap-1.5 pt-3 sm:gap-2 sm:pt-4">
-          <button
-            type="button"
-            onClick={onShare}
-            className="ink-border inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-ink px-2 text-[11px] font-bold whitespace-nowrap text-paper transition-transform active:scale-95 sm:h-10 sm:gap-1.5 sm:px-3 sm:text-sm"
-          >
-            <CardIcon />
-            Share card
-          </button>
           {s.linkedin && (
             <a
               href={s.linkedin}
               target="_blank"
               rel="noopener"
               aria-label={`${s.name} on LinkedIn`}
-              className="ink-border grid size-9 shrink-0 place-items-center rounded-full bg-white transition-transform hover:-rotate-6 active:scale-90 sm:size-10"
+              className="ink-border inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3 text-[11px] font-bold transition-colors hover:bg-ink hover:text-paper sm:h-10 sm:px-4 sm:text-sm"
             >
               <LinkedIn size={16} />
+              LinkedIn
             </a>
           )}
         </div>
@@ -185,7 +176,6 @@ const previewCount = 8;
 
 /** `preview`: this year's first few speakers and a link to /speakers (home page). `heading`: h1 on the speakers page. */
 export default function Speakers({ preview = false, heading: Heading = "h2" }: { preview?: boolean; heading?: "h1" | "h2" }) {
-  const [share, setShare] = useState<Speaker | null>(null);
   const [year, setYear] = useState(() => (editions.find((e) => e.year === currentYear && e.list.length) ?? editions.find((e) => e.list.length) ?? editions[0])?.year);
   const edition = editions.find((e) => e.year === year);
   if (!edition) return null;
@@ -213,10 +203,7 @@ export default function Speakers({ preview = false, heading: Heading = "h2" }: {
                 key={e.year}
                 type="button"
                 aria-pressed={on}
-                onClick={() => {
-                  setYear(e.year);
-                  setShare(null);
-                }}
+                onClick={() => setYear(e.year)}
                 className={`ink-border relative inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono text-[15px] font-medium transition-colors ${on ? "text-paper" : "bg-white hover:bg-ink/5"}`}
               >
                 {on && <motion.span layoutId="edition-pill" className="absolute inset-0 -z-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
@@ -245,7 +232,7 @@ export default function Speakers({ preview = false, heading: Heading = "h2" }: {
         <ul key={edition.year} className={`${preview || !editions.length ? "mt-8 sm:mt-10" : "mt-6"} grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4`}>
           {list.map((s, i) =>
             featured ? (
-              <SpeakerCard key={s.name} s={s} index={i} onShare={() => setShare(s)} />
+              <SpeakerCard key={s.name} s={s} index={i} />
             ) : (
               <PastCard key={s.name} s={s} />
             ),
@@ -264,7 +251,6 @@ export default function Speakers({ preview = false, heading: Heading = "h2" }: {
         </Link>
       )}
 
-      {share && <SpeakerShare speaker={share} onClose={() => setShare(null)} />}
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { pageMeta } from "../../page-meta";
 
 export const metadata = pageMeta({
   title: pageTitle("Agenda"),
-  description: `The DevFest Kochi ${year} schedule, ${event.dateLabel} at ${event.place}: keynotes, talks, lightning talks, workshops and panels across ${rooms.length} halls.`,
+  description: `The DevFest Kochi ${year} schedule, ${event.dateLabel} at ${event.place}: keynotes, talks, lightning talks, workshops and panels across ${rooms.length} rooms, plus an Experience Zone open all day.`,
   path: "/agenda",
 });
 
@@ -25,7 +25,7 @@ const jsonLd = {
       name: s.title,
       startDate: at(s.start),
       endDate: at(s.end),
-      location: { "@type": "Place", name: s.room ? `${s.room}, ${event.venue}` : event.venue, address: event.venueArea },
+      location: { "@type": "Place", name: [s.room, rooms.find((r) => r.name === s.room)?.where, event.venue].filter(Boolean).join(", "), address: event.venueArea },
       ...(s.speakers?.length && { performer: s.speakers.map((name) => ({ "@type": "Person", name })) }),
     })),
 };

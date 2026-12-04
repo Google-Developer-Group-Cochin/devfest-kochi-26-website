@@ -19,3 +19,11 @@ export const CardIcon = ({ size = 16 }: { size?: number }) => (
     <path d="M9 5.5v6M6.5 9 9 11.5 11.5 9" />
   </svg>
 );
+
+/** A calendar page with a plus: "add to calendar". */
+export const CalendarAdd = ({ size = 16 }: { size?: number }) => (
+  <svg aria-hidden width={size} height={size} viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="3.5" width="14" height="12.5" rx="2.5" />
+    <path d="M2 7.5h14M6 1.5v3.5M12 1.5v3.5M9 9.5v4M7 11.5h4" />
+  </svg>
+);

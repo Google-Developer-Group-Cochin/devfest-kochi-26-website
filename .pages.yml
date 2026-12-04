@@ -169,10 +169,25 @@ content:
             - { name: sponsor, label: Sponsor talk }
             - { name: break, label: Break }
             - { name: community, label: "Everyone (opening, photo, closing)" }
-      - { name: room, label: Hall, type: string, description: "Leave empty for sessions everyone attends. Sessions with a hall are shown side by side, one column per hall. Spell each hall the same way every time." }
+      - { name: room, type: string, description: "Leave empty for sessions everyone attends. Otherwise a room name exactly as under Rooms (e.g. Main Stage); rooms show side by side, one column each." }
       - { name: code, label: Session code, type: string, description: "From the organisers' sheet, e.g. T01-S01" }
       - { name: speakers, type: string, list: true, description: "Names exactly as on the Speakers list, so their photo and title show up." }
       - { name: host, label: Led by, type: string, description: "For someone without a speaker card, e.g. the sponsor talk or closing note." }
+
+  - name: rooms
+    label: Rooms
+    type: file
+    path: src/content/rooms.json
+    format: json
+    list:
+      collapsible:
+        collapsed: true
+        summary: "{name}"
+    fields:
+      - { name: name, type: string, required: true, description: "What the agenda calls it, e.g. Main Stage. Agenda entries use this exact name. Columns follow this order." }
+      - { name: where, label: Venue room, type: string, description: "The room's name at the venue, shown beside it, e.g. Design Hall" }
+      - { name: about, type: string, description: "One line, e.g. Hands-on workshops. Bring a laptop." }
+      - { name: allDay, label: Open all day, type: boolean, description: "For a space like the Experience Zone: shown once above the schedule instead of as a column." }
 
   - name: tracks
     label: Tracks

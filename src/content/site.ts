@@ -4,6 +4,7 @@ import eventJson from "./event.json";
 import faqsJson from "./faqs.json";
 import filmJson from "./film.json";
 import roadJson from "./road.json";
+import roomsJson from "./rooms.json";
 import speakersJson from "./speakers.json";
 import tracksJson from "./tracks.json";
 
@@ -42,8 +43,12 @@ export type Session = {
   host?: string;
 };
 
-/** Halls in the order they first appear in agenda.json. */
-export const rooms = [...new Set((agendaJson as Session[]).flatMap((s) => (s.room ? [s.room] : [])))];
+export type Room = { name: string; where?: string; about?: string; allDay?: boolean };
+
+/** Halls that run sessions, in rooms.json order; an agenda entry's room is one of these names. */
+export const rooms = (roomsJson as Room[]).filter((r) => !r.allDay);
+/** Spaces open the whole day (the Experience Zone), shown once above the schedule rather than in it. */
+export const allDayRooms = (roomsJson as Room[]).filter((r) => r.allDay);
 
 // Sorted by start time; sessions that start together keep their agenda.json order.
 export const agenda = [...(agendaJson as Session[])].sort((a, b) => a.start.localeCompare(b.start));

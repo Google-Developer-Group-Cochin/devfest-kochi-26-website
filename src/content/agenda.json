@@ -3,7 +3,7 @@
   { "start": "09:30", "end": "09:35", "title": "Opening note", "kind": "community" },
   { "start": "09:35", "end": "09:45", "title": "Sponsor talk", "kind": "sponsor", "host": "Dr. K. Madhukumar, JAIN (Deemed-to-be University), Kochi" },
   { "start": "09:45", "end": "10:15", "title": "The Death of the Technical Moat", "kind": "keynote", "speakers": ["Advaith U"] },
-  { "start": "10:15", "end": "10:40", "title": "Keynote to be announced", "kind": "keynote" },
+  { "start": "10:15", "end": "10:40", "title": "Keynote", "kind": "keynote", "speakers": ["Ansil H"] },
   { "start": "10:40", "end": "10:50", "title": "Photo session", "kind": "community" },
   { "start": "10:50", "end": "11:05", "title": "Tea break and games", "kind": "break" },
 

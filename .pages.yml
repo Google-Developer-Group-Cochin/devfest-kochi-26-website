@@ -143,7 +143,7 @@ content:
         summary: "{name} ({role})"
     fields:
       - { name: name, type: string, required: true }
-      - { name: role, type: string, required: true, description: "Shown on the card. Cards that say exactly Community partner get the wider top row." }
+      - { name: role, type: string, required: true, description: "Shown on the tape. Partners that say exactly Community partner get a bigger sticker; each role gets its own tape colour." }
       - { name: logo, type: image, required: true, options: { media: partners }, description: A dark logo on a transparent or white background. }
       - { name: url, label: Website, type: string }
 

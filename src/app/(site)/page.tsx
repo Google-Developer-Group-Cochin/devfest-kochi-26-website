@@ -3,6 +3,7 @@ import Explore from "@/components/Explore";
 import Hero from "@/components/Hero";
 import Intro from "@/components/Intro";
 import LegacyHash from "@/components/LegacyHash";
+import Organizers from "@/components/Organizers";
 import Speakers from "@/components/Speakers";
 import Venue from "@/components/Venue";
 import { event, seoDescription, seoTitle, showTba, siteUrl, speakers } from "@/content/site";
@@ -50,6 +51,7 @@ export default function Home() {
       {showTba.lineup && <ComingSoon />}
       <Speakers preview />
       <Venue />
+      <Organizers preview />
       <Explore />
     </>
   );

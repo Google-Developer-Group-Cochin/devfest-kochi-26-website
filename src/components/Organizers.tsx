@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import organizersJson from "@/content/organizers.json";
 import teamJson from "@/content/team.json";
@@ -11,8 +12,10 @@ type Member = { name: string; role: string; org?: string; photo?: string; linked
 const organizers = organizersJson as Organizer[];
 // Volunteers appear in the order of team.json (the order they joined); reorder the list to change it.
 const volunteers = teamJson as Member[];
-// Volunteers shown before "Show all": two rows of four on desktop.
-const PREVIEW = 8;
+// Volunteers shown before "Show all": four rows of three on desktop.
+const PREVIEW = 12;
+// Volunteers the home page shows next to the "+N" card.
+const HOME_PREVIEW = 2;
 
 const tints = ["var(--color-pastel-blue)", "var(--color-pastel-red)", "var(--color-pastel-green)", "var(--color-pastel-yellow)"];
 
@@ -24,8 +27,6 @@ const initials = (name: string) =>
     .map((w) => w[0])
     .join("")
     .toUpperCase();
-
-
 
 function Social({ href, label, children }: { href: string; label: string; children: ReactNode }) {
   return (
@@ -41,25 +42,33 @@ function Social({ href, label, children }: { href: string; label: string; childr
   );
 }
 
+/** Core team: the lead cards. Big framed photo on a pastel card, like this year's speaker cards. */
 function OrganizerCard({ o, tint }: { o: Organizer; tint: string }) {
   const comma = o.job.lastIndexOf(", ");
   return (
-    <li className="ink-border flex flex-col items-center gap-4 rounded-[22px] bg-white px-5 pt-6 pb-5 text-center sm:flex-row sm:gap-6 sm:p-6 sm:text-left">
+    <li className="ink-border grid min-w-0 gap-4 rounded-[22px] p-2.5 sm:grid-cols-[minmax(0,13rem)_1fr] sm:items-center sm:gap-6 sm:p-3" style={{ background: tint }}>
       {o.photo ? (
-        <img src={o.photo} alt="" loading="lazy" className="ink-border size-24 shrink-0 rounded-full object-cover sm:size-28" style={{ background: tint }} />
+        <img
+          src={o.photo}
+          alt=""
+          loading="lazy"
+          width={600}
+          height={600}
+          className="aspect-[4/3] w-full rounded-[15px] border-2 border-ink bg-white object-cover object-top sm:aspect-square"
+        />
       ) : (
-        <span aria-hidden className="ink-border grid size-24 shrink-0 place-items-center rounded-full text-3xl font-bold sm:size-28" style={{ background: tint }}>
+        <span aria-hidden className="grid aspect-[4/3] w-full place-items-center rounded-[15px] border-2 border-ink bg-white text-5xl font-bold sm:aspect-square">
           {initials(o.name)}
         </span>
       )}
-      <div className="min-w-0">
-        <span className="inline-block max-w-full rounded-full bg-(--track) px-2.5 py-0.5 font-mono text-xs transition-colors duration-500">{o.role}</span>
-        <h4 className="mt-2 text-xl leading-tight font-bold [overflow-wrap:anywhere] sm:text-2xl">{o.name}</h4>
-        <p className="mt-1 text-ink/70 [overflow-wrap:anywhere]">
+      <div className="min-w-0 px-2 pb-2 sm:px-0 sm:pr-3 sm:pb-0">
+        <span className="inline-block max-w-full rounded-full border-[1.5px] border-ink bg-white px-2.5 py-0.5 font-mono text-xs">{o.role}</span>
+        <h4 className="mt-3 text-2xl leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">{o.name}</h4>
+        <p className="mt-1.5 text-ink/75 [overflow-wrap:anywhere]">
           {comma >= 0 ? o.job.slice(0, comma + 2) : ""}
           <strong className="font-bold text-ink">{comma >= 0 ? o.job.slice(comma + 2) : o.job}</strong>
         </p>
-        <div className="mt-3 flex justify-center gap-2 sm:justify-start">
+        <div className="mt-4 flex gap-2">
           {o.linkedin && (
             <Social href={o.linkedin} label={`${o.name} on LinkedIn`}>
               <LinkedIn />
@@ -76,19 +85,20 @@ function OrganizerCard({ o, tint }: { o: Organizer; tint: string }) {
   );
 }
 
+/** A volunteer: one compact row (small round photo, name, title) so the core team leads the page. */
 function MemberCard({ m, tint }: { m: Member; tint: string }) {
   return (
-    <li className="ink-border flex min-w-0 flex-col overflow-hidden rounded-[22px] bg-white">
+    <li className="ink-border flex min-w-0 items-center gap-3 rounded-[18px] bg-white p-2.5 pr-3">
       {m.photo ? (
-        <img src={m.photo} alt="" loading="lazy" width={600} height={600} className="aspect-square w-full border-b-2 border-ink object-cover" style={{ background: tint }} />
+        <img src={m.photo} alt="" loading="lazy" width={56} height={56} className="size-14 shrink-0 rounded-full border-[1.5px] border-ink object-cover object-top" style={{ background: tint }} />
       ) : (
-        <span aria-hidden className="grid aspect-square w-full place-items-center border-b-2 border-ink text-4xl font-bold" style={{ background: tint }}>
+        <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full border-[1.5px] border-ink text-lg font-bold" style={{ background: tint }}>
           {initials(m.name)}
         </span>
       )}
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <h4 className="text-base leading-tight font-bold [overflow-wrap:anywhere] sm:text-lg">{m.name}</h4>
-        <p className="mt-1 text-sm leading-snug text-ink/70 [overflow-wrap:anywhere]">
+      <div className="min-w-0 flex-1">
+        <h4 className="truncate leading-tight font-bold">{m.name}</h4>
+        <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-ink/70">
           {m.role}
           {m.org && (
             <>
@@ -96,14 +106,18 @@ function MemberCard({ m, tint }: { m: Member; tint: string }) {
             </>
           )}
         </p>
-        {m.linkedin && (
-          <div className="mt-auto flex pt-3">
-            <Social href={m.linkedin} label={`${m.name} on LinkedIn`}>
-              <LinkedIn />
-            </Social>
-          </div>
-        )}
       </div>
+      {m.linkedin && (
+        <a
+          href={m.linkedin}
+          target="_blank"
+          rel="noopener"
+          aria-label={`${m.name} on LinkedIn`}
+          className="grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] border-ink/25 text-ink/70 transition-colors hover:border-ink hover:bg-ink hover:text-paper"
+        >
+          <LinkedIn size={14} />
+        </a>
+      )}
     </li>
   );
 }
@@ -111,13 +125,10 @@ function MemberCard({ m, tint }: { m: Member; tint: string }) {
 // Sub-sections under the page heading: one size, a rule above, so the page reads as one piece.
 const subhead = "mt-12 flex items-center gap-3 border-t-2 border-ink/10 pt-8 text-2xl font-bold tracking-tight sm:mt-16 sm:text-3xl";
 
-const memberGrid = "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4";
+const memberGrid = "grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3";
 
-/** `heading`: h1 on the team page. */
-export default function Organizers({ heading: Heading = "h2" }: { heading?: "h1" | "h2" }) {
-  const preview = volunteers.slice(0, PREVIEW);
-  const rest = volunteers.slice(PREVIEW);
-
+/** `heading`: h1 on the team page. `preview`: the core team, two volunteers and a "+N" link to /team (home page). */
+export default function Organizers({ heading: Heading = "h2", preview: home = false }: { heading?: "h1" | "h2"; preview?: boolean }) {
   return (
     <section id="team" aria-labelledby="team-title" className="mx-auto max-w-6xl px-5 pb-20 sm:pb-32">
       <SectionHead
@@ -133,25 +144,55 @@ export default function Organizers({ heading: Heading = "h2" }: { heading?: "h1"
       </SectionHead>
 
       <h3 className={subhead}>Core team</h3>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2 sm:gap-5">
+      <ul className="mt-6 grid gap-4 md:grid-cols-2 sm:gap-5">
         {organizers.map((o, i) => (
           <OrganizerCard key={o.name} o={o} tint={tints[i % tints.length]} />
         ))}
       </ul>
 
-      {volunteers.length > 0 && (
+      {volunteers.length > 0 && home && (
+        <div>
+          <h3 className={subhead}>Volunteers</h3>
+          <ul className="mt-6 grid gap-2.5 sm:grid-cols-3 sm:gap-3">
+            {volunteers.slice(0, HOME_PREVIEW).map((m, i) => (
+              <MemberCard key={m.name} m={m} tint={tints[i % tints.length]} />
+            ))}
+            {volunteers.length > HOME_PREVIEW && (
+              <li>
+                <Link
+                  href="/team"
+                  className="group ink-border flex h-full items-center gap-3 rounded-[18px] bg-(--track-soft) p-2.5 pr-4 transition-[translate,box-shadow,background-color] duration-500 hover:-translate-y-0.5 hover:shadow-[3px_4px_0_var(--color-ink)]"
+                >
+                  <span className="grid size-14 shrink-0 place-items-center rounded-full border-[1.5px] border-ink bg-white text-lg font-bold">
+                    +{volunteers.length - HOME_PREVIEW}
+                  </span>
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block font-bold">More volunteers</span>
+                    <span className="mt-0.5 block text-xs text-ink/70">Meet the whole team</span>
+                  </span>
+                  <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] border-ink bg-white transition-transform group-hover:translate-x-0.5">
+                    →
+                  </span>
+                </Link>
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+
+      {volunteers.length > 0 && !home && (
         <div>
           <h3 className={subhead}>Volunteers</h3>
           <p className="mt-1.5 max-w-[55ch] text-ink/70">The students and professionals who make the day happen.</p>
           <ul className={`mt-6 ${memberGrid}`}>
-            {preview.map((m, i) => (
+            {volunteers.slice(0, PREVIEW).map((m, i) => (
               <MemberCard key={m.name} m={m} tint={tints[i % tints.length]} />
             ))}
           </ul>
-          {rest.length > 0 && (
+          {volunteers.length > PREVIEW && (
             <Expandable total={volunteers.length} noun="volunteers">
-              <ul aria-label="More volunteers" className={`${memberGrid} pt-3 pb-2 sm:pt-4`}>
-                {rest.map((m, i) => (
+              <ul aria-label="More volunteers" className={`${memberGrid} pt-2.5 pb-2 sm:pt-3`}>
+                {volunteers.slice(PREVIEW).map((m, i) => (
                   <MemberCard key={m.name} m={m} tint={tints[(i + PREVIEW) % tints.length]} />
                 ))}
               </ul>

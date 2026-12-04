@@ -49,8 +49,8 @@ function Social({ href, label, children }: { href: string; label: string; childr
 function OrganizerCard({ o, tint }: { o: Organizer; tint: string }) {
   const comma = o.job.lastIndexOf(", ");
   return (
-    <li className="ink-border flex min-w-0 flex-col items-center gap-5 rounded-[22px] bg-white px-5 pt-7 pb-6 text-center sm:flex-row sm:gap-7 sm:p-7 sm:text-left">
-      <span className="ink-border shrink-0 rounded-full p-2" style={{ background: tint }}>
+    <li className="ink-border flex min-w-0 flex-col items-center gap-5 rounded-[22px] bg-white px-5 pt-7 pb-6 text-center sm:flex-row sm:gap-7 sm:p-7 sm:text-left md:row-span-4 md:grid md:grid-cols-[auto_minmax(0,1fr)] md:grid-rows-subgrid md:items-start md:gap-y-0">
+      <span className="ink-border shrink-0 rounded-full p-2 md:row-span-4 md:self-center" style={{ background: tint }}>
         {o.photo ? (
           <img
             src={o.photo}
@@ -66,16 +66,17 @@ function OrganizerCard({ o, tint }: { o: Organizer; tint: string }) {
           </span>
         )}
       </span>
-      <div className="min-w-0">
-        <span className="inline-block max-w-full rounded-full px-2.5 py-0.5 font-mono text-xs" style={{ background: tint }}>
+      {/* Side by side, the text joins the list's rows, so tag, name, job and links sit level across both cards. */}
+      <div className="min-w-0 md:contents">
+        <span className="inline-block max-w-full justify-self-start rounded-full px-2.5 py-0.5 font-mono text-xs md:col-start-2" style={{ background: tint }}>
           {o.role}
         </span>
-        <h4 className="mt-2.5 text-2xl leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-[1.75rem]">{o.name}</h4>
-        <p className="mt-1 text-ink/75 [overflow-wrap:anywhere]">
+        <h4 className="mt-2.5 text-2xl md:col-start-2 leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-[1.75rem]">{o.name}</h4>
+        <p className="mt-1 text-ink/75 [overflow-wrap:anywhere] md:col-start-2">
           {comma >= 0 ? o.job.slice(0, comma + 2) : ""}
           <strong className="font-bold text-ink">{comma >= 0 ? o.job.slice(comma + 2) : o.job}</strong>
         </p>
-        <div className="mt-4 flex justify-center gap-2 sm:justify-start">
+        <div className="mt-4 flex justify-center gap-2 sm:justify-start md:col-start-2">
           {o.linkedin && (
             <Social href={o.linkedin} label={`${o.name} on LinkedIn`}>
               <LinkedIn />
@@ -151,7 +152,7 @@ export default function Organizers({ heading: Heading = "h2", preview: home = fa
       </SectionHead>
 
       <h3 className={subhead}>Organizers</h3>
-      <ul className="mt-6 grid gap-4 md:grid-cols-2 sm:gap-5">
+      <ul className="mt-6 grid gap-4 sm:gap-5 md:grid-cols-2 md:gap-y-0">
         {organizers.map((o, i) => (
           <OrganizerCard key={o.name} o={o} tint={tints[i % tints.length]} />
         ))}

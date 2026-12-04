@@ -1,120 +1,34 @@
 [
-  {
-    "start": "09:00",
-    "end": "09:30",
-    "title": "Check-in and breakfast",
-    "kind": "break"
-  },
-  {
-    "start": "09:30",
-    "end": "09:45",
-    "title": "Welcome to DevFest Kochi '26",
-    "kind": "community",
-    "room": "Main hall"
-  },
-  {
-    "start": "09:45",
-    "end": "10:30",
-    "title": "Opening keynote",
-    "kind": "keynote",
-    "room": "Main hall"
-  },
-  {
-    "start": "10:40",
-    "end": "11:10",
-    "title": "Building agents with Gemini",
-    "kind": "talk",
-    "track": "ai",
-    "room": "Main hall"
-  },
-  {
-    "start": "10:40",
-    "end": "11:10",
-    "title": "Shipping secure apps on Cloud Run",
-    "kind": "talk",
-    "track": "cloud",
-    "room": "Hall 2"
-  },
-  {
-    "start": "11:20",
-    "end": "11:50",
-    "title": "Flutter in the agentic era",
-    "kind": "talk",
-    "track": "mobile",
-    "room": "Main hall"
-  },
-  {
-    "start": "11:20",
-    "end": "11:50",
-    "title": "Chrome's built-in AI APIs",
-    "kind": "talk",
-    "track": "web",
-    "room": "Hall 2"
-  },
-  {
-    "start": "12:00",
-    "end": "12:40",
-    "title": "Panel: building responsibly with AI",
-    "kind": "keynote",
-    "room": "Main hall"
-  },
-  {
-    "start": "12:40",
-    "end": "13:30",
-    "title": "Lunch and community lounge",
-    "kind": "break"
-  },
-  {
-    "start": "13:30",
-    "end": "15:00",
-    "title": "Hands-on: your first agent with ADK",
-    "kind": "workshop",
-    "track": "ai",
-    "room": "Lab 1"
-  },
-  {
-    "start": "13:30",
-    "end": "15:00",
-    "title": "Hands-on: Firebase from zero to deployed",
-    "kind": "workshop",
-    "track": "cloud",
-    "room": "Lab 2"
-  },
-  {
-    "start": "13:30",
-    "end": "14:00",
-    "title": "Compose and Gemini on Android",
-    "kind": "talk",
-    "track": "mobile",
-    "room": "Main hall"
-  },
-  {
-    "start": "14:10",
-    "end": "14:40",
-    "title": "Web performance that survives real devices",
-    "kind": "talk",
-    "track": "web",
-    "room": "Main hall"
-  },
-  {
-    "start": "15:15",
-    "end": "16:15",
-    "title": "Lightning talks from the community",
-    "kind": "community",
-    "room": "Main hall"
-  },
-  {
-    "start": "16:15",
-    "end": "16:45",
-    "title": "Closing keynote",
-    "kind": "keynote",
-    "room": "Main hall"
-  },
-  {
-    "start": "16:45",
-    "end": "17:00",
-    "title": "Thank-yous, swag and group photo",
-    "kind": "community",
-    "room": "Main hall"
-  }
+  { "start": "08:30", "end": "09:30", "title": "Registration", "kind": "break" },
+  { "start": "09:30", "end": "09:35", "title": "Opening note", "kind": "community" },
+  { "start": "09:35", "end": "09:45", "title": "Sponsor talk", "kind": "sponsor", "host": "Dr. K. Madhukumar, JAIN (Deemed-to-be University), Kochi" },
+  { "start": "09:45", "end": "10:15", "title": "The Death of the Technical Moat", "kind": "keynote", "speakers": ["Advaith U"] },
+  { "start": "10:15", "end": "10:40", "title": "Keynote to be announced", "kind": "keynote" },
+  { "start": "10:40", "end": "10:50", "title": "Photo session", "kind": "community" },
+  { "start": "10:50", "end": "11:05", "title": "Tea break and games", "kind": "break" },
+
+  { "start": "11:05", "end": "11:30", "title": "Keep It Local: RAG Without the Round Trip", "kind": "talk", "room": "Main Stage", "code": "T01-S01", "speakers": ["Ayushi Gupta"] },
+  { "start": "11:35", "end": "12:00", "title": "The Future of Mobile Is On-Device LLMs", "kind": "talk", "room": "Main Stage", "code": "T01-S02", "speakers": ["Divyanshu Bhargava"] },
+  { "start": "12:00", "end": "12:10", "title": "The Winner's Playbook for Building Agentic AI with Google ADK", "kind": "lightning", "room": "Main Stage", "code": "T01-L01", "speakers": ["Yash Thakare"] },
+  { "start": "12:10", "end": "12:20", "title": "Beyond Guardrails: Seven Pillars for Securing DevOps Agents", "kind": "lightning", "room": "Main Stage", "code": "T01-L02", "speakers": ["Sudhish Nair"] },
+  { "start": "12:20", "end": "12:30", "title": "Small Model, Big Recall: Building On-Device AI Search with EmbeddingGemma 2", "kind": "lightning", "room": "Main Stage", "code": "T01-L03", "speakers": ["Mathews Shaji"] },
+  { "start": "11:05", "end": "12:10", "title": "Workshop: title to be announced", "kind": "workshop", "room": "Workshop Lab", "code": "T02-W01", "speakers": ["Sunith V S"] },
+  { "start": "12:10", "end": "13:00", "title": "Reconstructing the Unseen: Convex Optimization and Regularization in Medical Imaging", "kind": "workshop", "room": "Workshop Lab", "code": "T02-W02", "speakers": ["G Pavithra"] },
+  { "start": "11:05", "end": "11:30", "title": "Birds of a Feather: Being human in the age of AI", "kind": "panel", "room": "Panel Room", "code": "T03-P01" },
+
+  { "start": "12:30", "end": "13:25", "title": "Lunch and games", "kind": "break" },
+
+  { "start": "13:25", "end": "13:50", "title": "Trust, but verify: guardrails for AI-written code with Google Antigravity and SonarQube", "kind": "talk", "room": "Main Stage", "code": "T01-S03", "speakers": ["Akash Kamerkar"] },
+  { "start": "13:55", "end": "14:20", "title": "Session to be announced", "kind": "talk", "room": "Main Stage" },
+  { "start": "14:25", "end": "14:50", "title": "Build, Evaluate, Deploy: The Complete Agent Development Lifecycle with ADK and Agents CLI", "kind": "talk", "room": "Main Stage", "code": "T01-S05", "speakers": ["Sanket Bisne"] },
+  { "start": "14:55", "end": "15:20", "title": "MicroVMs for Agents: Why Every Tool Call Deserves Its Own Kernel", "kind": "talk", "room": "Main Stage", "code": "T01-S06", "speakers": ["Poushali Chattopadhyay"] },
+  { "start": "15:25", "end": "15:50", "title": "Beyond Intelligence: Securing the AI Agents on Google Cloud", "kind": "talk", "room": "Main Stage", "code": "T01-S07", "speakers": ["Chitra VS Nair"] },
+  { "start": "15:50", "end": "16:00", "title": "Lightning talk to be announced", "kind": "lightning", "room": "Main Stage", "code": "T01-L04" },
+  { "start": "16:00", "end": "16:10", "title": "Lightning talk: title to be announced", "kind": "lightning", "room": "Main Stage", "code": "T01-L05", "speakers": ["Nikhil K Menon"] },
+  { "start": "16:10", "end": "16:20", "title": "Lightning talk to be announced", "kind": "lightning", "room": "Main Stage", "code": "T01-L06" },
+  { "start": "13:25", "end": "14:50", "title": "Build Physical AI with Arduino and Edge Impulse", "kind": "workshop", "room": "Workshop Lab", "code": "T02-W03", "speakers": ["Salman Faris"] },
+  { "start": "14:55", "end": "15:50", "title": "Beyond Text: Building Multimodal AI Agents with Gemini Live API and Gemini Omni", "kind": "workshop", "room": "Workshop Lab", "code": "T02-W04", "speakers": ["Geeta Kakrani"] },
+  { "start": "13:25", "end": "13:50", "title": "Women in Tech", "kind": "panel", "room": "Panel Room", "code": "T03-P02" },
+
+  { "start": "16:35", "end": "16:45", "title": "Closing note", "kind": "community", "host": "Iqbal PB" }
 ]

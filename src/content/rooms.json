@@ -1,0 +1,6 @@
+[
+  { "name": "Main Stage", "where": "Design Hall", "about": "Talks and lightning talks" },
+  { "name": "Workshop Lab", "where": "Tier Classroom 24", "about": "Hands-on workshops. Bring a laptop." },
+  { "name": "Panel Room", "where": "", "about": "Panels and Birds of a Feather" },
+  { "name": "Experience Zone", "where": "", "about": "Open all day. Drop in between sessions.", "allDay": true }
+]

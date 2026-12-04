@@ -4,7 +4,7 @@ import localFont from "next/font/local";
 import { Noto_Sans_Malayalam } from "next/font/google";
 import Providers from "@/components/Providers";
 import { seoDescription, seoTitle, siteUrl } from "@/content/site";
-import { ogAlt, ogSize } from "./og-card";
+import { pageMeta } from "./page-meta";
 import "./globals.css";
 
 const googleSans = localFont({
@@ -23,21 +23,12 @@ const googleSansCode = localFont({
 
 const malayalam = Noto_Sans_Malayalam({ subsets: ["malayalam"], weight: "500", variable: "--font-noto-malayalam", preload: false });
 
+// Defaults for every route. Indexed pages set their own canonical through pageMeta, so a page that
+// forgets one doesn't claim to be the home page.
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: seoTitle,
-  description: seoDescription,
-  alternates: { canonical: "/" },
-  openGraph: {
-    title: seoTitle,
-    description: seoDescription,
-    url: "/",
-    siteName: "DevFest Kochi",
-    locale: "en_IN",
-    type: "website",
-    images: [{ url: "/og.png", ...ogSize, alt: ogAlt, type: "image/png" }],
-  },
-  twitter: { card: "summary_large_image", title: seoTitle, description: seoDescription, images: [{ url: "/og.png", alt: ogAlt }] },
+  ...pageMeta({ title: seoTitle, description: seoDescription, path: "/" }),
+  alternates: undefined,
 };
 
 export const viewport: Viewport = { themeColor: "#f0f0f0" };

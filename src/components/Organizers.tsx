@@ -42,33 +42,40 @@ function Social({ href, label, children }: { href: string; label: string; childr
   );
 }
 
-/** Organizers: the lead cards. Big framed photo on a pastel card, like this year's speaker cards. */
+/**
+ * Organizers: the lead cards. White, with a big round photo in a coloured ring, so they stand above the
+ * volunteers without looking like the pastel speaker cards.
+ */
 function OrganizerCard({ o, tint }: { o: Organizer; tint: string }) {
   const comma = o.job.lastIndexOf(", ");
   return (
-    <li className="ink-border grid min-w-0 gap-4 rounded-[22px] p-2.5 sm:grid-cols-[minmax(0,13rem)_1fr] sm:items-center sm:gap-6 sm:p-3" style={{ background: tint }}>
-      {o.photo ? (
-        <img
-          src={o.photo}
-          alt=""
-          loading="lazy"
-          width={600}
-          height={600}
-          className="aspect-[4/3] w-full rounded-[15px] border-2 border-ink bg-white object-cover object-top sm:aspect-square"
-        />
-      ) : (
-        <span aria-hidden className="grid aspect-[4/3] w-full place-items-center rounded-[15px] border-2 border-ink bg-white text-5xl font-bold sm:aspect-square">
-          {initials(o.name)}
+    <li className="ink-border flex min-w-0 flex-col items-center gap-5 rounded-[22px] bg-white px-5 pt-7 pb-6 text-center sm:flex-row sm:gap-7 sm:p-7 sm:text-left">
+      <span className="ink-border shrink-0 rounded-full p-2" style={{ background: tint }}>
+        {o.photo ? (
+          <img
+            src={o.photo}
+            alt=""
+            loading="lazy"
+            width={600}
+            height={600}
+            className="size-32 rounded-full border-[1.5px] border-ink bg-white object-cover object-top sm:size-36"
+          />
+        ) : (
+          <span aria-hidden className="grid size-32 place-items-center rounded-full border-[1.5px] border-ink bg-white text-4xl font-bold sm:size-36">
+            {initials(o.name)}
+          </span>
+        )}
+      </span>
+      <div className="min-w-0">
+        <span className="inline-block max-w-full rounded-full px-2.5 py-0.5 font-mono text-xs" style={{ background: tint }}>
+          {o.role}
         </span>
-      )}
-      <div className="min-w-0 px-2 pb-2 sm:px-0 sm:pr-3 sm:pb-0">
-        <span className="inline-block max-w-full rounded-full border-[1.5px] border-ink bg-white px-2.5 py-0.5 font-mono text-xs">{o.role}</span>
-        <h4 className="mt-3 text-2xl leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">{o.name}</h4>
-        <p className="mt-1.5 text-ink/75 [overflow-wrap:anywhere]">
+        <h4 className="mt-2.5 text-2xl leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-[1.75rem]">{o.name}</h4>
+        <p className="mt-1 text-ink/75 [overflow-wrap:anywhere]">
           {comma >= 0 ? o.job.slice(0, comma + 2) : ""}
           <strong className="font-bold text-ink">{comma >= 0 ? o.job.slice(comma + 2) : o.job}</strong>
         </p>
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex justify-center gap-2 sm:justify-start">
           {o.linkedin && (
             <Social href={o.linkedin} label={`${o.name} on LinkedIn`}>
               <LinkedIn />

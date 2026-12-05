@@ -42,6 +42,8 @@ export type Session = {
   speakers?: string[];
   /** Who leads a session that has no speaker card (sponsor talk, closing note). */
   host?: string;
+  /** Photo for the host, under public/; shown beside the host like a speaker's. */
+  hostPhoto?: string;
   /** Leaves out the kind label, e.g. "Everyone" under the opening note. */
   hideLabel?: boolean;
 };

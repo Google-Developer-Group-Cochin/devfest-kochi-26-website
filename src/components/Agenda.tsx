@@ -296,7 +296,18 @@ function People({ s }: { s: Session }) {
           </span>
         </li>
       ))}
-      {s.host && <li className="text-sm text-ink/75">{s.host}</li>}
+      {s.host &&
+        (s.hostPhoto ? (
+          <li className="flex min-w-0 items-center gap-2.5">
+            <img src={s.hostPhoto} alt="" loading="lazy" width={36} height={36} className="size-9 shrink-0 rounded-full border-[1.5px] border-ink bg-white object-cover object-top" />
+            <span className="min-w-0 text-sm leading-tight">
+              <span className="block font-bold">{s.host.split(", ")[0]}</span>
+              {s.host.includes(", ") && <span className="block text-xs text-ink/70 md:truncate">{s.host.split(", ").slice(1).join(", ")}</span>}
+            </span>
+          </li>
+        ) : (
+          <li className="text-sm text-ink/75">{s.host}</li>
+        ))}
     </ul>
   );
 }

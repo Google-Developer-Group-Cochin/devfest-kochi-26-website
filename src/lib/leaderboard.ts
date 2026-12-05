@@ -8,8 +8,9 @@ const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TO
 
 export const enabled = Boolean(url && token);
 
-/** When the board closes unless organisers set another time. LEADERBOARD_CLOSES_AT overrides this default. */
-const DEFAULT_CLOSES_AT = "2026-12-05T23:59:59+05:30";
+/** When the board closes unless organisers set another time. LEADERBOARD_CLOSES_AT overrides this default.
+    4:30 PM IST on the event day, so players can keep landing scores until the closing session. */
+const DEFAULT_CLOSES_AT = "2026-12-06T16:30:00+05:30";
 /** Personal details are deleted this long after the board closes. */
 const KEEP_SECONDS = 60 * 60 * 24 * 30;
 // A saved run can be continued days later.

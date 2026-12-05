@@ -43,12 +43,12 @@ Please confirm dates, ticket links, the agenda and speaker details with the orga
 
 ## Glitch in Kochi
 
-The 404 ferry is drawn in `src/components/FerryArt.tsx`, apart from the site's `ferry.svg`. On the 404 page, tapping the ferry (or the sign that says the page missed it) opens Glitch in Kochi, a pixel platformer. As the hint, the ferry flies about (it holds still under the pointer) and the word "ferry" on the sign glitches every few seconds. It's its own page, `/game`, and the 404 page opens it in a frame. The code is in `src/game/`: `engine.js` is the game itself (canvas drawing, physics, levels, saves, replays), `GameScreen.tsx` mounts it, and `game.css` styles its menus. React only renders the game's elements once; the engine runs everything after that.
+The 404 ferry is drawn in `src/components/FerryArt.tsx`, apart from the site's `ferry.svg`. On the 404 page, tapping the ferry (or the sign that says the page missed it) opens Glitch in Kochi, a pixel platformer. As the hint, the ferry flies about (it holds still under the pointer) and the word "ferry" on the sign glitches every few seconds. The game has its own public page, `/glitch` (served at `glitch.devfestkochi.in`, and at the `glitch.devfest.kochi.in` alias), and the 404 page frames it full screen. On the public page players must **sign in with Google** before playing and only **Monsoon** is offered, so every run can be ranked. The original `/game` page still exists for organiser replays and older links. The code is in `src/game/`: `engine.js` is the game itself (canvas drawing, physics, levels, saves, replays), `GameScreen.tsx` mounts it, and `game.css` styles its menus. React only renders the game's elements once; the engine runs everything after that. `src/app/glitch/page.tsx` chooses the standalone rules, and `src/proxy.ts` maps the subdomain's root to it.
 
 - Only finished **Monsoon** (hard) runs score points. Chaya mode has checkpoints and is unranked.
 - In Monsoon, dying restarts the stop: its monsters come back, and whatever you picked up there (including its Launch Key) is lost. Quitting and continuing restarts the stop too, and counts as a death.
 - A finished run is posted by **Sign in with Google**, with no other step: it appears under the account's first name (a name box only shows if that name can't be used). Each account has one entry, its best run. What's stored is described on `/privacy`; keep that page in step with the code.
-- The board closes **5 December 2026, 11:59 PM IST** unless organisers change it. There are surprise gifts at DevFest; who gets them isn't decided yet.
+- The board closes **6 December 2026, 4:30 PM IST** unless organisers change it. That is the default in `src/lib/leaderboard.ts` and `.env.example`; a closing time already saved on `/organisers` wins, so change it there if the board was given an earlier one. There are surprise gifts at DevFest; who gets them isn't decided yet.
 - The challenge poster ends in a white strip with the GDG Kochi and DevFest Kochi logos (`public/brand/`).
 - The leaderboard screen lists the top 20. A device that has posted also sees its own place under the list: posting gives it a random code, which it sends to `POST /api/standing`. Posters of ranks past 20 say "beat my score" instead of the rank.
 - The board is cached: 30 seconds at the edge (up to 90 while it refreshes) and 30 seconds in the game. The game also keeps the last board on the device and shows it at once while fetching a newer one. A player's own post and place show at once.
@@ -82,14 +82,24 @@ Deploy on Vercel with the Next.js preset and its default build settings. If the 
 For the leaderboard:
 
 1. **Database:** add **Upstash for Redis** from the project's Storage tab and connect it. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
-2. **Google sign-in:** in the [Google Cloud console](https://console.cloud.google.com/auth/clients), set up the consent screen (external, then **publish** it, or only test users can sign in) and create an OAuth client of type *Web application*. Add every address the site runs on under *Authorised JavaScript origins*, such as `https://devfestkochi.in`, plus `http://localhost` and `http://localhost:3000` for local testing. Set the client id as `GOOGLE_CLIENT_ID`.
+2. **Google sign-in:** in the [Google Cloud console](https://console.cloud.google.com/auth/clients), set up the consent screen (external, then **publish** it, or only test users can sign in) and create an OAuth client of type *Web application*. Add every address the site runs on under *Authorised JavaScript origins*, such as `https://devfestkochi.in`, `https://glitch.devfestkochi.in` (and `https://glitch.devfest.kochi.in` if you use that alias), plus `http://localhost` and `http://localhost:3000` for local testing. Set the client id as `GOOGLE_CLIENT_ID`.
 3. **Organisers:** set `ORGANISER_KEY` to a long random password.
 4. Redeploy.
 5. **Keep the database up:** in the Vercel firewall, rate limit `/api/` (300 requests a minute per IP is plenty). In Upstash, use pay-as-you-go with a budget limit rather than the free tier's monthly cap, and turn on usage alerts.
 
-Without these the site and game still work, and the leaderboard shows as offline. Preview deployments keep separate scores, and Google sign-in only works on them if their address is listed. Google blocks sign-in inside some apps' built-in browsers (Instagram, for one); players there need to open the site in Chrome or Safari.
+Without these the main site still works and `/game` stays playable, but the leaderboard shows as offline and the public `/glitch` page asks players to come back later. Preview deployments keep separate scores, and Google sign-in only works on them if their address is listed. Google blocks sign-in inside some apps' built-in browsers (Instagram, for one); players there need to open the site in Chrome or Safari.
 
-The site expects to live at the root of its domain.
+### Glitch in Kochi subdomain
+
+The public game is served at the root of `glitch.devfestkochi.in` by `src/proxy.ts`; the `glitch.devfest.kochi.in` spelling is accepted too. The main site keeps working at `/glitch` for the 404 page's frame and for local testing.
+
+1. **Vercel:** open the project's **Settings → Domains**, add `glitch.devfestkochi.in` (and `glitch.devfest.kochi.in` if that is the address you want), and copy the DNS record Vercel shows.
+2. **DNS:** in the zone for the domain, add the record Vercel asked for. For `devfestkochi.in` (Cloudflare) that is a `CNAME` named `glitch` pointing at the Vercel target, set to **DNS only** (grey cloud). For `devfest.kochi.in` the zone is at DomainEasy, so add the same `CNAME` there. Wait for Vercel to issue the certificate.
+3. **Google client:** in [Google Cloud console → Credentials](https://console.cloud.google.com/apis/credentials), open the *Web application* OAuth client used by `GOOGLE_CLIENT_ID`, add `https://glitch.devfestkochi.in` (and `https://glitch.devfest.kochi.in` if used) under **Authorised JavaScript origins**, and save. Sign-in uses Google Identity Services, so there is no redirect URI to add.
+4. **Check:** open the subdomain root. It should show the game's Google sign-in gate, and after signing in only Monsoon should be playable. The leaderboard API and `/privacy` stay on the same deployment.
+5. If you choose another hostname, add it to `GLITCH_HOSTS` in `src/proxy.ts`; otherwise the root shows the main site.
+
+The main site expects to live at the root of its domain.
 
 ## Credits
 

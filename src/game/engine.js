@@ -6,11 +6,14 @@
    ========================================================= */
 /**
  * Starts the game in the page. Call once, after the markup in GameScreen.tsx is in the document.
- * @param {{scoreRun: typeof import("./score.mjs").scoreRun, fonts?: {mono?: string}}} options
- *   scoreRun from score.mjs; fonts: CSS font-family list for canvas text (next/font renames the family)
+ * @param {{scoreRun: typeof import("./score.mjs").scoreRun, fonts?: {mono?: string}, standalone?: boolean}} options
+ *   scoreRun from score.mjs; fonts: CSS font-family list for canvas text (next/font renames the family);
+ *   standalone: the public /glitch page (glitch.devfestkochi.in), where Google sign-in is required and only Monsoon is offered
  */
-export function startGame({scoreRun,fonts={}}){
+export function startGame({scoreRun,fonts={},standalone=false}){
 const MONO=fonts.mono||'monospace';
+const STANDALONE=!!standalone;
+const SITE='https://devfestkochi.in';
 let VW=480,VH=270,UU=2;const TS=16;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 ctx.imageSmoothingEnabled=false;
@@ -917,8 +920,8 @@ function showEnd(){state='end';if(RP){RP.finish();return;}count('finish');G.fina
   $('againBtn').onclick=()=>toTitle();
   // Straight to the last page of the story: they have just read it.
   if(!ranked)$('monsoonBtn').onclick=()=>{audioInit();newGame('monsoon');storyI=STORY.length-1;showStory();};}
-function newGame(m){mode=m;G={time:0,deaths:0,chips:0,gems:0,stomps:0,keys:0,n:0,seed:Math.random()*4294967296>>>0,rec:null};if(m==='monsoon')registerRun(G);else count('casual');startStory();}
-function continueGame(){const s=store.get('gik_prog',null);if(!s||s.z==null)return;mode=s.mode;
+function newGame(m){if(STANDALONE){if(!signedIn()){startGate();return;}m='monsoon';}mode=m;G={time:0,deaths:0,chips:0,gems:0,stomps:0,keys:0,n:0,seed:Math.random()*4294967296>>>0,rec:null};if(m==='monsoon')registerRun(G);else count('casual');startStory();}
+function continueGame(){const s=store.get('gik_prog',null);if(!s||s.z==null)return;if(STANDALONE&&s.mode!=='monsoon')return;if(STANDALONE&&!signedIn()){startGate();return;}mode=s.mode;
   // A run saved before recordings existed carries on without one; its score can still be posted but not replayed.
   const recorded=s.run&&s.rec&&s.rec.v===1&&Array.isArray(s.rec.segs)&&Number.isInteger(s.n)&&typeof s.seed==='number';
   G={run:s.run,time:s.time,deaths:s.deaths,chips:s.chips,gems:s.gems,stomps:s.stomps||0,keys:0,n:recorded?s.n:0,seed:recorded?s.seed:Math.random()*4294967296>>>0,
@@ -927,9 +930,9 @@ function continueGame(){const s=store.get('gik_prog',null);if(!s||s.z==null)retu
 function pauseGame(){if(state!=='play')return;if(mode==='monsoon')save();document.querySelector('#pause [data-act=retry]').style.display=mode==='monsoon'?'none':'';state='pause';clearKeys();$('pauseTag').textContent=W.L.name+' · '+(mode==='chaya'?'Chaya':G.unranked?'Monsoon, unranked':'Monsoon');$('pauseStats').innerHTML=statCells([['Time',fmtL(G.time)],['Deaths',G.deaths],['Chips',G.chips],['Keys',G.keys+'/6']]);show('pause');$('pause').scrollTop=0;}
 function resume(){state='play';show(null);}
 function toTitle(){state='title';W=loadWorld();placePlayer(W.start);W.cam.x=0;W.cam.y=W.zones[0].ry1*TS-VH;refreshTitle();show('title');}
-function refreshTitle(){titleSignin();$('unposted').hidden=!store.get('gik_pending',null);const s=store.get('gik_prog',null),c=$('cont');if(s&&s.z!=null&&!s.done){c.style.display='';c.textContent=`▸ Continue: ${LEVELS[s.z].name} (${s.mode==='chaya'?'Chaya':'Monsoon · costs a death'})`;}else c.style.display='none';}
+function refreshTitle(){if(STANDALONE)standaloneSignin();else titleSignin();$('unposted').hidden=!store.get('gik_pending',null);const s=store.get('gik_prog',null),c=$('cont');const canContinue=s&&s.z!=null&&!s.done&&(!STANDALONE||s.mode==='monsoon');if(canContinue){c.style.display='';c.textContent=`▸ Continue: ${LEVELS[s.z].name} (${s.mode==='chaya'?'Chaya':'Monsoon · costs a death'})`;}else c.style.display='none';}
 $('cont').onclick=()=>{audioInit();continueGame();};
-for(const b of document.querySelectorAll('.mbtn'))b.onclick=()=>{audioInit();const m=b.dataset.mode;if(isTouch&&!ctrlChosen())openCtrl(()=>newGame(m),()=>show('title'));else newGame(m);};
+for(const b of document.querySelectorAll('.mbtn'))b.onclick=()=>{audioInit();const m=STANDALONE?'monsoon':b.dataset.mode;if(STANDALONE&&!signedIn()){startGate();return;}if(isTouch&&!ctrlChosen())openCtrl(()=>newGame(m),()=>show('title'));else newGame(m);};
 $('pauseBtn').onclick=()=>pauseGame();
 for(const b of document.querySelectorAll('#pause [data-act]'))b.onclick=()=>{const a=b.dataset.act;
   if(a==='resume')resume();else if(a==='retry'){resume();retry();}else if(a==='restart'){resume();if(mode==='chaya'){W.cpActive=null;W.resp=W.zones[W.zmax].start;}retry();}else if(a==='sound')setSound(!AU.on);else if(a==='ctrl')openCtrl(()=>show('pause'));else if(a==='full'){const el=document.documentElement;if(!document.fullscreenElement)(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);else document.exitFullscreen();}else if(a==='quit'){countQuit();toTitle();}};
@@ -972,6 +975,30 @@ async function signInButton(box,done){await loadGis();onCredential=t=>{cred=t;do
   google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',width:250});}
 const claimsOf=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
 const signedIn=()=>!!cred&&claimsOf(cred).exp*1000>Date.now()+5000;
+/* The public game page (/glitch and glitch.devfestkochi.in): Google sign-in is required before the title screen, so
+   every run can be posted to the leaderboard. Only Monsoon is offered; the score is the point. */
+function gateMessage(text){const el=$('gateMsg');if(el)el.textContent=text;}
+function startGate(){if(RPMODE)return;state='gate';show('gate');
+  const box=$('gateBtn');box.textContent='';box.hidden=true;gateMessage('Checking the leaderboard…');
+  loadConfig().then(cfg=>{
+    if(state!=='gate')return;
+    if(!cfg){gateMessage('The leaderboard is offline right now. Google sign-in is required to play, so please try again shortly.');return;}
+    if(!cfg.open){gateMessage('The leaderboard has closed. Results are final.');return;}
+    gateMessage('Sign in with Google to play Monsoon mode. Your score posts under your Google first name.');
+    box.hidden=false;
+    loadGis().then(()=>{
+      if(state!=='gate')return;
+      onCredential=t=>{cred=t;enterStandalone();};
+      box.textContent='';
+      google.accounts.id.renderButton(box,{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',width:280});
+    },e=>gateMessage(e.message));
+  });}
+function enterStandalone(){if(!signedIn()){startGate();return;}state='title';refreshTitle();show('title');}
+/* On the public page the line under the title is a status line, with a way to switch accounts. */
+function standaloneSignin(){const box=$('signin');if(!signedIn()){box.hidden=true;return;}box.hidden=false;box.title='Signed in with Google';
+  const c=claimsOf(cred);box.innerHTML='<span></span><button type="button">Switch account</button>';
+  box.firstChild.textContent=`Signed in as ${boardName(c.given_name)||boardName(c.name)||'you'} · Monsoon scores post themselves`;
+  box.lastChild.onclick=()=>{cred=null;try{google.accounts.id.disableAutoSelect();}catch(e){}startGate();};}
 /* An optional, small sign-in on the title screen, so ranked scores post by themselves at the finish. Kept in this
    tab's memory only, like the finish screen's: a reload or a new visit starts signed out. */
 function titleSignin(){const box=$('signin');if(RPMODE||!CFG?.open||!CFG.clientId){box.hidden=true;return;}box.hidden=false;
@@ -984,7 +1011,7 @@ function titleSignin(){const box=$('signin');if(RPMODE||!CFG?.open||!CFG.clientI
 /* On a visit's first title screen, a popup offers the same sign-in once. Closing it, or Esc, just continues; the
    small line under the title stays for later. */
 let popped=false;
-function signPopup(){if(popped||RPMODE||state!=='title'||!CFG?.open||!CFG.clientId||signedIn())return;popped=true;
+function signPopup(){if(popped||STANDALONE||RPMODE||state!=='title'||!CFG?.open||!CFG.clientId||signedIn())return;popped=true;
   const pop=$('signpop'),box=$('signpopBtn');$('signpopFine').innerHTML=PRIVACY;
   loadGis().then(()=>{if(state!=='title'||signedIn())return;pop.hidden=false;box.textContent='';
     onCredential=t=>{cred=t;closeSignPopup();};
@@ -1088,12 +1115,15 @@ for(const b of document.querySelectorAll('#share button[data-size]'))b.onclick=(
 const embedded=window.parent!==window;if(embedded)document.body.classList.add('embed');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-exit],[data-board],[data-unposted]');if(!b)return;
   if(b.hasAttribute('data-board'))showBoard();else if(b.hasAttribute('data-unposted'))showUnposted();else if(embedded)exitGame();});
-function exitGame(){countQuit();if(mode==='monsoon')save();parent.postMessage({type:'gik:close'},location.origin);}
+function exitGame(){countQuit();if(mode==='monsoon')save();if(embedded)parent.postMessage({type:'gik:close'},location.origin);else if(STANDALONE)location.href=SITE;}
 // Escape backs out of menus.
 function escapeMenu(){if($('ctrlP').classList.contains('show'))closeCtrl(ctrlBack);else if($('board').classList.contains('show'))$('boardBack').click();else if($('share').classList.contains('show'))$('shareBack').click();else if(state==='story')toTitle();
   else if(embedded&&(state==='title'||state==='end'))exitGame();else return false;return true;}
 // The board is fetched ahead too (it is cached at the edge), so even a first look rarely waits.
-if(!RPMODE){loadConfig().then(()=>{if(state==='title'){titleSignin();signPopup();}});getBoard().catch(()=>{});count('visit');}
+if(!RPMODE){
+  if(STANDALONE){document.body.classList.add('standalone');startGate();}
+  else loadConfig().then(()=>{if(state==='title'){titleSignin();signPopup();}});
+  getBoard().catch(()=>{});count('visit');}
 addEventListener('pagehide',()=>{countQuit();if(mode==='monsoon')save();});
 
 /* ---------------- LOOP ---------------- */
@@ -1113,7 +1143,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   else if(W&&(state==='title'||state==='story')){W.t+=dt;updPlats(dt);updEnemies(dt);
     if(state==='title'){const z=W.zones[0],mw=z.w*TS-VW;W.cam.x=(.5-.5*Math.cos(W.t*.06))*mw;W.cam.y=z.ry1*TS-VH;}}
   render();requestAnimationFrame(frame);}
-W=loadWorld();placePlayer({x:-999,y:-999});W.cam.y=W.zones[0].ry1*TS-VH;refreshTitle();
+W=loadWorld();placePlayer({x:-999,y:-999});W.cam.y=W.zones[0].ry1*TS-VH;if(!STANDALONE)refreshTitle();
 /* ---------------- REPLAY (organisers) ----------------
    /organisers loads /game/?replay in a frame and calls GIK.check (as fast as possible, nothing drawn) or GIK.watch.
    A replay feeds the recorded input into the same step() as live play, from the seed the server issued for the run.
@@ -1155,7 +1185,7 @@ window.GIK={get state(){return state},get P(){return P},get W(){return W},get G(
   newGame,continueGame,advance,toTitle,pauseGame,resume,retry,save,snap,dsin,grand,reseed,
   check:checkReplay,watch:(rec,seed,speed)=>{const r=openReplay(rec,seed,true);r.speed=speed||1;return r;}};
 // deep link for organisers/testing: ?lv=3&mode=monsoon starts at that stop with earlier keys
-(()=>{const q=new URLSearchParams(location.search),lv=parseInt(q.get('lv'));if(!RPMODE&&lv>=1&&lv<=6){mode=q.get('mode')==='monsoon'?'monsoon':'chaya';G={time:0,deaths:0,chips:0,gems:0,stomps:0,keys:0};G.unranked=true;G.why='This is a test link.';startRun({z:lv-1,keys:lv-1});}})();
+(()=>{const q=new URLSearchParams(location.search),lv=parseInt(q.get('lv'));if(!RPMODE&&!STANDALONE&&lv>=1&&lv<=6){mode=q.get('mode')==='monsoon'?'monsoon':'chaya';G={time:0,deaths:0,chips:0,gems:0,stomps:0,keys:0};G.unranked=true;G.why='This is a test link.';startRun({z:lv-1,keys:lv-1});}})();
 // Only the font itself: next/font adds a fallback face (a local Arial) that fails to load where there's no Arial.
 (document.fonts&&document.fonts.load?document.fonts.load('8px '+MONO.split(',')[0]).catch(()=>{}):Promise.resolve()).finally(()=>{for(const k in BG)delete BG[k];requestAnimationFrame(frame);});
 // The page embedding us (the 404 page's dialog, /organisers) waits for this before using GIK.

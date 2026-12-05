@@ -13,8 +13,8 @@ export function FerrySign({ className, children }: { className: string; children
   );
 }
 
-/* The site's easter egg, on the 404 page: board the ferry to play Glitch in Kochi. The game is its own
-   page, /game (src/game), framed here full screen; its own "Back to site" buttons ask us to close it. */
+/* The site's easter egg, on the 404 page: board the ferry to play Glitch in Kochi. The game has its own public page,
+   /glitch (and glitch.devfestkochi.in), framed here full screen; its own "Back to site" buttons ask us to close it. */
 export default function GameEgg() {
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -77,7 +77,7 @@ export default function GameEgg() {
           )}
           <iframe
             ref={frame}
-            src="/game"
+            src="/glitch"
             title="Glitch in Kochi game"
             allow="fullscreen"
             // Keyboard play needs the focus inside the frame.

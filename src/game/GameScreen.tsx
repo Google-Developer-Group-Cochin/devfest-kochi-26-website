@@ -10,20 +10,20 @@ export type GameFonts = { mono: string };
 let started = false;
 
 /**
- * Glitch in Kochi, on /game. React renders the game's elements once; engine.js then finds them by id and runs
- * everything itself (it never asks React to re-render, so this component has no state).
+ * Glitch in Kochi, on /game and the public /glitch page. React renders the game's elements once; engine.js then finds
+ * them by id and runs everything itself (it never asks React to re-render, so this component has no state).
  */
-export default function GameScreen({ fonts, className }: { fonts: GameFonts; className: string }) {
+export default function GameScreen({ fonts, className, standalone = false }: { fonts: GameFonts; className: string; standalone?: boolean }) {
   useEffect(() => {
     // Once per page load: the game can't be stopped and started again, and development mode runs effects twice.
     if (started) return;
     started = true;
-    startGame({ scoreRun, fonts });
-  }, [fonts]);
+    startGame({ scoreRun, fonts, standalone });
+  }, [fonts, standalone]);
 
   return (
     // data-lenis-prevent: the site's smooth scrolling leaves the game alone (the leaderboard list scrolls by itself).
-    <div id="gik" className={className} data-lenis-prevent>
+    <div id="gik" className={className} data-lenis-prevent data-standalone={standalone ? "" : undefined}>
       <div id="rotate"><div>Rotate your phone<br /><span style={{ color: "#FBBC04" }}>↻</span><br /><small style={{ opacity: ".7" }}>Glitch in Kochi plays in landscape</small><br /><button type="button" id="fsBtn">⛶ Play fullscreen</button><button type="button" data-exit="">✕ Back to site</button></div></div>
       <div id="wrap">
         <canvas id="c" width="480" height="270" />
@@ -44,8 +44,20 @@ export default function GameScreen({ fonts, className }: { fonts: GameFonts; cla
         <div id="kban"><span className="mono" id="kbTag" /><b id="kbName" /><span className="badge" id="kbBadge" /></div>
       
         <div id="bubble"><span className="who">KILI</span><span id="bubbleTxt" /></div>
-      
-        <div id="title" className="panel show">
+
+        {/* The public /glitch page: Google sign-in is required before a ranked run, so this is the first screen there. */}
+        <div id="gate" className={`panel dimbg${standalone ? " show" : ""}`}>
+          <div className="signpop-card gate-card">
+            <p className="nb-kicker">GLITCH IN KOCHI · MONSOON MODE</p>
+            <h2 className="nb-title">Sign in to play</h2>
+            <p className="gate-copy" id="gateMsg" role="status" aria-live="polite">Checking the leaderboard…</p>
+            <div id="gateBtn" hidden />
+            <p className="fine" id="gateFine">Posts under your Google first name. Organisers also see your name, email and run recording. Deleted 30 days after the board closes. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>
+            <button type="button" className="nb-text" data-exit>← Back to DevFest Kochi</button>
+          </div>
+        </div>
+
+        <div id="title" className={`panel${standalone ? "" : " show"}`}>
           <div className="kicker"><span className="gdots"><i style={{ background: "#4285F4" }} /><i style={{ background: "#EA4335" }} /><i style={{ background: "#FBBC04" }} /><i style={{ background: "#34A853" }} /></span>GDG COCHIN · DEVFEST KOCHI 2026</div>
           <h1 className="logo"><span className="l1">GLITCH</span><span className="l2">IN KOCHI</span></h1>
           <p className="sub"><span className="ml">കൊച്ചി</span> · Sun, 6 Dec · Jain University, Infopark</p>

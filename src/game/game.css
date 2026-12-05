@@ -250,6 +250,16 @@ body.touch .nb-menu button,body.touch .nb-links button,body.touch .nb-share,body
 .signpop-x{position:absolute;top:calc(var(--u)*2);right:calc(var(--u)*3);background:none;border:0;padding:calc(var(--u)*2);font-size:max(16px,calc(var(--u)*8));line-height:1;color:var(--dim)}
 .signpop-no:hover,.signpop-no:focus-visible,.signpop-x:hover,.signpop-x:focus-visible{color:var(--yel);outline:none}
 
+/* The public page's sign-in gate (/glitch, glitch.devfestkochi.in): Google sign-in is required, Monsoon only. */
+#gate{background:radial-gradient(56% 60% at 50% 66%,rgba(10,6,20,.9),rgba(10,6,20,.78) 55%,transparent 100%),linear-gradient(180deg,rgba(10,6,20,.65),rgba(10,6,20,.92))}
+#gate .signpop-card{width:calc(var(--u)*230);max-width:100%}
+.gate-copy{margin:0 auto calc(var(--u)*4);max-width:32ch;font-size:max(12px,calc(var(--u)*6));line-height:1.5;color:var(--dim)}
+#gateBtn{display:flex;justify-content:center;min-height:44px;color-scheme:light}
+#gateBtn[hidden]{display:none}
+#gate .nb-text{display:block;margin:calc(var(--u)*4) auto 0}
+body.standalone .modes .mbtn[data-mode=chaya]{display:none}
+body.standalone:not(.embed) [data-exit]{display:inline-flex!important}
+
 /* Full-screen touch controls picker */
 #ctrlP{background:rgba(8,5,14,.88)}
 .cp{max-width:100%}

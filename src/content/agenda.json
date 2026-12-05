@@ -19,8 +19,8 @@
   { "start": "12:30", "end": "13:25", "title": "Lunch and games", "kind": "break" },
 
   { "start": "13:25", "end": "13:50", "title": "Trust, but verify: guardrails for AI-written code with Google Antigravity and SonarQube", "kind": "talk", "room": "Main Stage", "code": "T01-S03", "speakers": ["Akash Kamerkar"] },
-  { "start": "13:55", "end": "14:20", "title": "Session to be announced", "kind": "talk", "room": "Main Stage" },
-  { "start": "14:25", "end": "14:50", "title": "Build, Evaluate, Deploy: The Complete Agent Development Lifecycle with ADK and Agents CLI", "kind": "talk", "room": "Main Stage", "code": "T01-S05", "speakers": ["Sanket Bisne"] },
+  { "start": "13:55", "end": "14:20", "title": "Build, Evaluate, Deploy: The Complete Agent Development Lifecycle with ADK and Agents CLI", "kind": "talk", "room": "Main Stage", "code": "T01-S05", "speakers": ["Sanket Bisne"] },
+  { "start": "14:25", "end": "14:50", "title": "Tea break", "kind": "break", "room": "Main Stage" },
   { "start": "14:55", "end": "15:20", "title": "MicroVMs for Agents: Why Every Tool Call Deserves Its Own Kernel", "kind": "talk", "room": "Main Stage", "code": "T01-S06", "speakers": ["Poushali Chattopadhyay"] },
   { "start": "15:25", "end": "15:50", "title": "Beyond Intelligence: Securing the AI Agents on Google Cloud", "kind": "talk", "room": "Main Stage", "code": "T01-S07", "speakers": ["Chitra VS Nair"] },
   { "start": "15:50", "end": "16:00", "title": "Decoupling Continuous Delivery with CDEvents", "kind": "lightning", "room": "Main Stage", "code": "T01-L04", "speakers": ["Muhammed Iqbal P B"] },

@@ -258,7 +258,8 @@ body.touch .nb-menu button,body.touch .nb-links button,body.touch .nb-share,body
 #gateBtn[hidden]{display:none}
 #gate .nb-text{display:block;margin:calc(var(--u)*4) auto 0}
 body.standalone .modes .mbtn[data-mode=chaya]{display:none}
-body.standalone:not(.embed) [data-exit]{display:inline-flex!important}
+/* On the public page the game is the page, so it has no "Back to site" links. Inside the 404 frame they stay: closing
+   the game there returns to the site. The base rule for that is `body:not(.embed) [data-exit]` above. */
 
 /* Full-screen touch controls picker */
 #ctrlP{background:rgba(8,5,14,.88)}

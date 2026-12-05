@@ -1,6 +1,6 @@
 # DevFest Kochi 2026
 
-Website for DevFest Kochi 2026, run by GDG Cochin. It has the event details, speakers, agenda, tracks, a look back at past editions, an attendee badge maker and the FAQ.
+Website for DevFest Kochi 2026, run by GDG Cochin. It has the event details, speakers, agenda, tracks, a look back at past editions, an attendee badge maker, the FAQ and the talk draw for the stage screen.
 
 Built with Next.js 16, React 19, TypeScript and Tailwind CSS 4. Motion and Lenis handle animation and smooth scrolling, and the stickers in the hero use React Three Fiber. The pages are prerendered; the only server code is the game leaderboard's API routes, which store scores in Upstash Redis.
 
@@ -74,6 +74,18 @@ Open `/organisers` and enter the organiser key. You can see the top 100 with the
 Removing an entry is always your decision; nothing is removed automatically. What a match can't tell you: a recording made by a bot, or by someone playing in slow motion with a tool and stitching together the best attempts, replays just as well as a person's. Watch the top runs for play that looks inhumanly precise. The flags (very fast, perfect run, no recording) are also reasons to look twice, not proof. One person with several Google accounts can still enter more than once, so if in doubt, ask a winner to play a stop in front of you.
 
 Names, emails and run recordings are deleted automatically 30 days after the board closes, along with the board itself. Copy anything you need from the page before then. IP addresses and device details are not stored (entries posted before this change had them; they are no longer shown, are dropped if that player posts again, and are deleted with the board in any case). Rate limits count requests per address using a hash of it, in keys that expire within a day.
+
+## Pitch a talk
+
+`/pitch` is the big screen for the talk draw: a QR code, how many people are in, the wheel and who has been picked. Scanning the code opens `/pitch/join`, where someone enters a name, a talk title and a short pitch. One device can enter once. Neither page is linked from the site or indexed.
+
+At the end, an organiser opens `/pitch`, presses **Spin** and enters the organiser key (the same `ORGANISER_KEY` as `/organisers`, remembered for that tab). The server picks the winner at random from everyone still in the draw; the wheel is only told where to stop. A picked person leaves the wheel, so the next spin picks someone else.
+
+With the key entered, the stage screen also has **Close entries** / **Open entries**, **Show pitches**, **Remove** beside an entry, **Put back** beside a picked person and **Clear the draw**. **Full screen** and **Sound on/off** are in the header, and work without the key.
+
+- Names and talk titles are public on that screen. Pitch texts are only ever sent behind the organiser key.
+- Entries are kept in the same Upstash database as the leaderboard, under keys of their own, and are deleted 30 days after the last change. Preview and local runs get their own draw, like the leaderboard.
+- It needs nothing beyond the leaderboard's database and `ORGANISER_KEY`. Without them the screen says the draw is offline.
 
 ## Deploying
 

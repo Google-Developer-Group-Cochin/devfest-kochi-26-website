@@ -13,8 +13,9 @@ export function FerrySign({ className, children }: { className: string; children
   );
 }
 
-/* The site's easter egg, on the 404 page: board the ferry to play Glitch in Kochi. The game is its own
-   page, /game (src/game), framed here full screen; its own "Back to site" buttons ask us to close it. */
+/* The site's easter egg, on the 404 page: board the ferry to play Glitch in Kochi. It keeps the original /game (Chaya
+   and Monsoon, optional sign-in), framed here full screen; its own "Back to site" buttons ask us to close it. The
+   public ranked page is /glitch (glitch.devfestkochi.in). */
 export default function GameEgg() {
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);

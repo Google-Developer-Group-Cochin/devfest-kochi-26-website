@@ -27,7 +27,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, userScalable: false, viewportFit: "cover", themeColor: "#0b0812" };
 
-/** The game, full page. The site opens it in a frame from the 404 page (GameEgg) and /organisers (replays). */
+/** The original game page: the 404 easter egg frames it, and /organisers uses it for replays. The public ranked page is
+    /glitch (app/glitch). */
 export default function Game() {
   return (
     <GameScreen

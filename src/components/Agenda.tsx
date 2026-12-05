@@ -264,7 +264,7 @@ function Meta({ s, tagged }: { s: Session; tagged?: boolean }) {
         ) : (
           <span className="sr-only">{s.room},</span>
         ))}
-      <span>{kindLabel[s.kind]}</span>
+      {!s.hideLabel && <span>{kindLabel[s.kind]}</span>}
       {s.code && <span>{s.code}</span>}
     </p>
   );

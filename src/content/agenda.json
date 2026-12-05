@@ -1,6 +1,6 @@
 [
   { "start": "08:30", "end": "09:30", "title": "Registration", "kind": "break" },
-  { "start": "09:30", "end": "09:35", "title": "Opening note", "kind": "community" },
+  { "start": "09:30", "end": "09:35", "title": "Opening note", "kind": "community", "hideLabel": true },
   { "start": "09:35", "end": "09:45", "title": "Sponsor talk", "kind": "sponsor", "host": "Dr. K. Madhukumar, JAIN (Deemed-to-be University), Kochi" },
   { "start": "09:45", "end": "10:15", "title": "The Death of the Technical Moat", "kind": "keynote", "speakers": ["Advaith U"] },
   { "start": "10:15", "end": "10:40", "title": "Keynote", "kind": "keynote", "speakers": ["Ansil H"] },
@@ -28,7 +28,7 @@
   { "start": "16:10", "end": "16:20", "title": "How the Community Ecosystem Works in Kochi", "kind": "lightning", "room": "Main Stage", "code": "T01-L06", "speakers": ["Mohammed Shan"] },
   { "start": "13:25", "end": "14:50", "title": "Build Physical AI with Arduino and Edge Impulse", "kind": "workshop", "room": "Workshop Lab", "code": "T02-W03", "speakers": ["Salman Faris"] },
   { "start": "14:55", "end": "15:50", "title": "Beyond Text: Building Multimodal AI Agents with Gemini Live API and Gemini Omni", "kind": "workshop", "room": "Workshop Lab", "code": "T02-W04", "speakers": ["Geeta Kakrani"] },
-  { "start": "13:25", "end": "13:50", "title": "Women in Tech", "kind": "panel", "room": "Panel Room", "code": "T03-P02" },
+  { "start": "13:25", "end": "13:50", "title": "Women in Tech", "kind": "panel", "room": "Panel Room", "code": "T03-P02", "speakers": ["Varsha Shaheen"] },
 
   { "start": "16:35", "end": "16:45", "title": "Closing note", "kind": "community", "speakers": ["Muhammed Iqbal P B"] }
 ]

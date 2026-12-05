@@ -194,6 +194,7 @@ content:
       - { name: code, label: Session code, type: string, description: "From the organisers' sheet, e.g. T01-S01" }
       - { name: speakers, type: string, list: true, description: "Names exactly as on the Speakers list, so their photo and title show up." }
       - { name: host, label: Led by, type: string, description: "For someone without a speaker card, e.g. the sponsor talk or closing note." }
+      - { name: hideLabel, label: Hide type label, type: boolean, description: "Leaves out the label under the title, e.g. Everyone." }
 
   - name: rooms
     label: Rooms

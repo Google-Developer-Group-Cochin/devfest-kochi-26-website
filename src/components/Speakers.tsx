@@ -31,6 +31,8 @@ const company = (s: Speaker) => (
 /**
  * This year's speaker: a pastel trading card. Photo framed in ink with their top credential on it,
  * then name, title, the rest of their credentials, and a LinkedIn link.
+ * Each part sits on a row shared with its neighbours (subgrid), so they line up across the grid.
+ * Empty parts still render a box to hold their row.
  */
 // The four Google pastels in turn, so the grid reads as an even mix rather than whatever the name hash picks.
 const cardTints = [
@@ -49,7 +51,7 @@ function SpeakerCard({ s, index }: { s: Speaker; index: number }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ type: "spring", stiffness: 300, damping: 30, delay: (index % 4) * 0.05 }}
-      className="group ink-border relative flex min-w-0 flex-col rounded-[22px] p-2 transition-[translate,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[5px_6px_0_var(--color-ink)] sm:p-2.5"
+      className="group ink-border relative row-span-5 mb-3 grid min-w-0 grid-rows-subgrid gap-y-0 rounded-[22px] p-2 sm:mb-4 transition-[translate,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[5px_6px_0_var(--color-ink)] sm:p-2.5"
       style={{ background: fill }}
     >
       <div className="relative aspect-square overflow-hidden rounded-[15px] border-2 border-ink bg-white">
@@ -68,38 +70,45 @@ function SpeakerCard({ s, index }: { s: Speaker; index: number }) {
           </span>
         )}
         {top && (
-          <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full border-[1.5px] border-ink bg-white px-2 py-0.5 font-mono text-[10px] leading-snug sm:bottom-2.5 sm:left-2.5 sm:text-[11px]">
+          <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-xl border-[1.5px] border-ink bg-white px-2 py-0.5 font-mono text-[10px] leading-snug max-sm:truncate sm:bottom-2.5 sm:left-2.5 sm:line-clamp-2 sm:text-[11px]">
             {top}
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1 sm:px-2.5 sm:pt-4 sm:pb-1.5">
-        <h3 className="text-[17px] leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-xl">{s.name}</h3>
-        <p className="mt-1 text-xs leading-snug text-ink/70 sm:text-sm">{company(s)}</p>
-        {rest.length > 0 && (
-          <ul aria-label="Also" className="mt-2.5 flex flex-wrap gap-1 max-sm:hidden">
-            {rest.map((b) => (
-              <li key={b} className="rounded-full border-[1.5px] border-ink/20 bg-white/70 px-2 py-0.5 text-[11px] leading-tight text-ink/80">
-                {b}
-              </li>
-            ))}
-          </ul>
-        )}
-        {s.bio && <p className="mt-2.5 line-clamp-4 text-sm leading-relaxed text-ink/80">{s.bio}</p>}
-        {s.talk && (
-          <p className="mt-3 rounded-xl border-[1.5px] border-dashed border-ink/30 bg-white/60 px-2.5 py-2 font-mono text-[11px] leading-snug text-ink/75 max-sm:hidden">
-            <span className="text-ink-soft">talk: </span>
-            {s.talk}
-          </p>
-        )}
-        <div className="mt-auto flex items-center gap-1.5 pt-3 sm:gap-2 sm:pt-4">
+      <div className="row-span-4 grid grid-rows-subgrid px-1.5 pb-1.5 sm:px-2.5 sm:pb-2.5">
+        <div className="pt-3 sm:pt-4">
+          <h3 className="text-[17px] leading-tight font-bold tracking-tight [overflow-wrap:anywhere] sm:text-xl">{s.name}</h3>
+          <p className="mt-1 text-xs leading-snug text-ink/70 sm:text-sm">{company(s)}</p>
+        </div>
+        <div className="max-sm:hidden">
+          {rest.length > 0 && (
+            <ul aria-label="Also" className="flex flex-wrap gap-1 pt-2.5">
+              {rest.map((b) => (
+                <li key={b} className="rounded-full border-[1.5px] border-ink/20 bg-white/70 px-2 py-0.5 text-[11px] leading-tight text-ink/80">
+                  {b}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {/* Bio and talk share a row; the talk box stretches so a row of them matches in height. */}
+        <div className="flex flex-col">
+          {s.bio && <p className="mt-2.5 line-clamp-4 text-sm leading-relaxed text-ink/80">{s.bio}</p>}
+          {s.talk && (
+            <p className="mt-3 flex-1 rounded-xl border-[1.5px] border-dashed border-ink/30 bg-white/60 px-2.5 py-2 font-mono text-[11px] leading-snug text-ink/75 max-sm:hidden">
+              <span className="text-ink-soft">talk: </span>
+              {s.talk}
+            </p>
+          )}
+        </div>
+        <div className="flex items-end gap-1.5 pt-3 sm:gap-2 sm:pt-4">
           {s.linkedin && (
             <a
               href={s.linkedin}
               target="_blank"
               rel="noopener"
               aria-label={`${s.name} on LinkedIn`}
-              className="ink-border inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3 text-[11px] font-bold transition-colors hover:bg-ink hover:text-paper sm:h-10 sm:px-4 sm:text-sm"
+              className="ink-border inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-white px-3 text-[11px] font-bold transition-colors hover:bg-ink hover:text-paper sm:h-10 sm:px-4 sm:text-sm"
             >
               <LinkedIn size={16} />
               LinkedIn
@@ -143,7 +152,7 @@ function TeaserCard({ cells }: { cells: number }) {
   const spans = `${cells % 2 === 0 ? "col-span-2" : "col-span-1"} ${span4[cells % 4]}`;
   return (
     <li
-      className={`ink-border relative flex flex-col justify-center rounded-[22px] border-dashed bg-(--color-pastel-blue) p-5 sm:p-6 ${spans}`}
+      className={`ink-border relative row-span-5 mb-3 flex flex-col justify-center rounded-[22px] border-dashed sm:mb-4 bg-(--color-pastel-blue) p-5 sm:p-6 ${spans}`}
     >
       <Globe size={40} aria-hidden className="absolute top-5 right-5 sm:top-6 sm:right-6" />
       <span aria-hidden className="flex -space-x-3">
@@ -229,7 +238,11 @@ export default function Speakers({ preview = false, heading: Heading = "h2" }: {
           </p>
         </motion.div>
       ) : (
-        <ul key={edition.year} className={`${preview || !editions.length ? "mt-8 sm:mt-10" : "mt-6"} grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4`}>
+        <ul
+          key={edition.year}
+          // This year's cards space themselves with a bottom margin: a row gap would also open up inside their subgrid.
+          className={`${preview || !editions.length ? "mt-8 sm:mt-10" : "mt-6"} grid grid-cols-2 gap-x-3 sm:gap-x-4 lg:grid-cols-4 ${featured ? "-mb-3 sm:-mb-4" : "gap-y-3 sm:gap-y-4"}`}
+        >
           {list.map((s, i) =>
             featured ? (
               <SpeakerCard key={s.name} s={s} index={i} />

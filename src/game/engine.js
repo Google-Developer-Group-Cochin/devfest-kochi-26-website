@@ -953,8 +953,8 @@ function countQuit(){if(RP||!W||!G||G.quit||(state!=='play'&&state!=='pause'))re
 
 // Set by the server: the Google client id and when the board closes. null while the leaderboard is offline.
 let CFG=null;
-const prizeLine=()=>!CFG?'':CFG.open?'Surprise gifts at DevFest':'The leaderboard has closed · results are final';
-async function loadConfig(){try{CFG=await api('/api/config');}catch(e){CFG=null;}$('prize').textContent=prizeLine();return CFG;}
+const prizeLine=()=>!CFG?'':CFG.open?'Surprise gifts at DevFest':'Game closed · winners announced on stage';
+async function loadConfig(){try{CFG=await api('/api/config');}catch(e){CFG=null;}const p=$('prize');p.textContent=prizeLine();p.classList.toggle('closed',!!CFG&&!CFG.open);return CFG;}
 
 // A ranked run is registered with the server as it starts; without that it can't be posted.
 // Retried only before play begins: the server rejects a run registered after its clock started.

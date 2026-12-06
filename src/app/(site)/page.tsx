@@ -38,7 +38,6 @@ const jsonLd = {
     },
   },
   organizer: { "@type": "Organization", name: event.host, url: event.communityUrl, email: event.email },
-  offers: { "@type": "Offer", url: event.ticketsUrl, availability: "https://schema.org/InStock" },
   ...(lineup.length && { performer: lineup.map((s) => ({ "@type": "Person", name: s.name })) }),
 };
 

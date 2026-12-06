@@ -87,7 +87,7 @@ On `/pitch/admin`:
 - With someone on stage, their pitch text is shown, then **Start the pitch** with 1, 2 or 3 minutes or **Custom** (15 seconds to 30 minutes; the phone remembers the last time used). The picked person pitches the talk themselves while the countdown runs on the big screen: **Pause** / **Resume**, **+30 s**, and **Done: end the talk** when they finish. The screen beeps for the last five seconds and sounds at the end; click anywhere on it once (Full screen, say) so the browser allows sound.
 - **Not here? Pick someone else** (they leave the draw and the wheel spins again), **Put back in the draw**, **Close entries** / **Open entries**, **Show pitches**, **Remove** beside an entry and **Clear the draw**.
 
-The talk screen shows the speaker over a photo: put one at `public/pitch/stage-bg.jpg` (or `.png` / `.webp`; landscape, about 1920×1080). A dark fade keeps the words readable over any photo. Without one it uses a drawn backdrop.
+The talk screen shows the speaker over a photo: put one at `public/pitch/stage-bg.jpg` (or `.png` / `.webp`; landscape, about 1920×1080). A dark fade keeps the words readable over any photo. Without one it uses the site's look: paper, the track stickers and the `{ }` braces around the name.
 
 The phone someone entered from keeps checking the draw while the page is open, and switches to "You're up!" with a buzz once the wheel lands on them, so they know to come up.
 

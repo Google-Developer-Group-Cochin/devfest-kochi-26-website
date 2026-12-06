@@ -1,10 +1,10 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EMPTY_STAGE, type Entrant, type Picked, type Stage } from "@/lib/stage";
-import StageTimer from "./PitchTimer";
+import PitchTalk from "./PitchTalk";
 import PitchWheel, { wakeSound, winSound, type WheelHandle } from "./PitchWheel";
 import { GdgLogo } from "./shapes";
 
@@ -223,59 +223,7 @@ export default function PitchStage({ url, qr }: { url: string; qr: string }) {
       </section>
 
       <AnimatePresence>
-        {winner && (
-          <motion.div
-            key={`winner-${stage.seq}`}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`On stage: ${winner.name}`}
-            className="fixed inset-0 z-50 overflow-hidden bg-ink text-white"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { delay: 1, duration: 0.6 } }}
-            exit={{ opacity: 0 }}
-          >
-            {backdrop ? (
-              <motion.div
-                aria-hidden
-                className="absolute inset-0 bg-cover bg-center"
-                style={{ backgroundImage: `url(${backdrop})` }}
-                initial={{ scale: 1.12 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 14, ease: "easeOut" }}
-              />
-            ) : (
-              <div aria-hidden className="absolute inset-0">
-                <div className="absolute -top-[20vh] -left-[10vw] h-[70vh] w-[70vh] rounded-full bg-blue/40 blur-3xl" />
-                <div className="absolute top-[30vh] -right-[15vw] h-[80vh] w-[80vh] rounded-full bg-red/30 blur-3xl" />
-                <div className="absolute -bottom-[30vh] left-[30vw] h-[60vh] w-[60vh] rounded-full bg-yellow/30 blur-3xl" />
-                <img src="/kochi/cheenavala.svg" alt="" className="absolute right-[3vw] bottom-0 w-[min(55vw,900px)] opacity-[0.12] invert" />
-              </div>
-            )}
-            {/* Keeps the words readable over any photo. */}
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink via-ink/75 to-ink/25" />
-
-            <div className="relative flex h-full flex-col px-[6vw] py-[5vh]">
-              <div className="flex items-center justify-between gap-4">
-                <p className="flex items-center gap-3 text-xl font-bold tracking-tight">
-                  <GdgLogo className="h-7 w-auto" />
-                  DevFest Kochi
-                </p>
-                <p className="rounded-full border-2 border-white/70 px-4 py-1 font-mono text-sm uppercase tracking-widest">Pitch a talk</p>
-              </div>
-
-              <div className="mt-auto grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_auto]">
-                <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.2, type: "spring", stiffness: 160, damping: 20 }}>
-                  <p className="inline-block rounded-full bg-yellow px-4 py-1 font-mono text-sm font-bold uppercase tracking-widest text-ink">{stage.timer ? "Now pitching" : "You got the stage"}</p>
-                  <p className="mt-5 text-[clamp(3rem,9vw,9rem)] leading-[0.9] font-bold tracking-[-0.045em] text-balance">{winner.name}</p>
-                  <p className="mt-5 max-w-[30ch] text-[clamp(1.5rem,3vw,2.75rem)] leading-tight font-medium text-balance text-white/85">{winner.title}</p>
-                </motion.div>
-                <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.4, type: "spring", stiffness: 160, damping: 20 }}>
-                  <StageTimer timer={stage.timer} offset={offset} sound={sound} />
-                </motion.div>
-              </div>
-            </div>
-          </motion.div>
-        )}
+        {winner && <PitchTalk key={`winner-${stage.seq}`} winner={winner} timer={stage.timer} offset={offset} sound={sound} backdrop={backdrop} />}
       </AnimatePresence>
     </main>
   );

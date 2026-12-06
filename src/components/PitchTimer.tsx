@@ -58,26 +58,32 @@ export default function StageTimer({ timer, offset, sound }: { timer: Timer | nu
 
   if (phase === "waiting")
     return (
-      <p className="flex items-center gap-3 text-[clamp(1.5rem,2.5vw,2.25rem)] font-bold lg:justify-end">
-        <span className="h-4 w-4 animate-pulse rounded-full bg-green" aria-hidden />
-        Come on up to the stage!
-      </p>
+      <div className="ink-border flex items-center justify-center gap-4 rounded-[2rem] bg-white px-8 py-6 text-ink">
+        <span className="relative flex h-5 w-5" aria-hidden>
+          <span className="absolute inset-0 animate-ping rounded-full bg-green opacity-60" />
+          <span className="relative h-5 w-5 rounded-full border-2 border-ink bg-green" />
+        </span>
+        <p className="text-[clamp(1.5rem,2.8vw,2.75rem)] font-bold tracking-tight">Come on up to the stage!</p>
+      </div>
     );
 
   const warn = phase !== "over" && left <= WARN;
+  const hot = warn || phase === "over";
   return (
-    <div className="lg:min-w-[min(36vw,560px)] lg:text-right">
+    <div className={`ink-border flex items-center gap-[3vw] rounded-[2rem] px-8 py-5 text-ink transition-colors ${hot ? "bg-pastel-red" : "bg-white"}`}>
       <p
-        className={`text-[clamp(5rem,15vw,13rem)] leading-none font-bold tracking-[-0.04em] tabular-nums ${phase === "over" ? "text-halftone-red" : warn ? "animate-pulse text-halftone-red" : ""}`}
+        className={`shrink-0 text-[clamp(4rem,min(11vw,19vh),10rem)] leading-none font-bold tracking-[-0.05em] tabular-nums ${hot ? "text-red" : ""} ${warn ? "animate-pulse" : ""}`}
         role="timer"
         aria-live="off"
       >
         {phase === "over" ? "Time!" : clock(left)}
       </p>
-      <div className="mt-4 h-4 overflow-hidden rounded-full border-2 border-white/80 bg-white/10" aria-hidden>
-        <div className={`h-full transition-[width] duration-100 ${warn || phase === "over" ? "bg-halftone-red" : share < 0.5 ? "bg-yellow" : "bg-green"}`} style={{ width: `${share * 100}%` }} />
+      <div className="min-w-0 flex-1">
+        <p className="text-[clamp(1.1rem,1.8vw,1.75rem)] font-bold">{phase === "over" ? "Thank you! Give them a hand." : phase === "running" ? (warn ? "Wrap it up!" : "Pitching now") : "Paused"}</p>
+        <div className="ink-border mt-3 h-6 overflow-hidden rounded-full bg-paper" aria-hidden>
+          <div className={`h-full border-r-2 border-ink transition-[width] duration-100 ${hot ? "bg-red" : share < 0.5 ? "bg-yellow" : "bg-green"} ${share <= 0 ? "border-r-0" : ""}`} style={{ width: `${share * 100}%` }} />
+        </div>
       </div>
-      <p className="mt-3 text-xl text-white/75">{phase === "over" ? "Thank you! Give them a hand." : phase === "running" ? "Pitching now" : "Paused"}</p>
     </div>
   );
 }

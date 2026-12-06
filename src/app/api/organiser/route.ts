@@ -1,6 +1,6 @@
 import { body, fail, guard } from "@/lib/http";
 import { LIMITS } from "@/game/score.mjs";
-import { allow, closesAt, disqualify, enabled, insights, organiserList, replays, setClosesAt, stats } from "@/lib/leaderboard";
+import { allow, closesAt, disqualify, enabled, insights, organiserList, playerCount, replays, setClosesAt, stats } from "@/lib/leaderboard";
 import { isOrganiser, organiserKeySet } from "@/lib/organiser";
 
 /** Organiser tools: the full top 100 with contact details, the top 10's recordings, removing an entry, and setting
@@ -22,6 +22,6 @@ export async function POST(request: Request) {
       if (value !== null && !dated) return fail("That isn't a date with a time zone.");
       await setClosesAt(value === null ? null : new Date(value as string).toISOString());
     }
-    return Response.json({ closesAt: new Date(await closesAt()).toISOString(), players: await organiserList(), stats: await stats(), insights: await insights(LIMITS) }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ closesAt: new Date(await closesAt()).toISOString(), players: await organiserList(), count: await playerCount(), stats: await stats(), insights: await insights(LIMITS) }, { headers: { "Cache-Control": "no-store" } });
   });
 }

@@ -95,6 +95,14 @@ function DqTop({ pill, live }: { pill: string; live?: boolean }) {
   );
 }
 
+/** The event's logos along the bottom of the whole screen, under both games. */
+const EventStrip = () => (
+  <div className="strip" style={{ height: 80, zIndex: 4 }}>
+    <img src="/brand/gdg-kochi.svg" alt="GDG Kochi" />
+    <img className="df" src="/brand/devfest-kochi.svg" alt="DevFest Kochi" />
+  </div>
+);
+
 const Dots = ({ top }: { top: number }) => (
   <div style={{ position: "absolute", left: 0, right: 0, top, textAlign: "center" }}>
     <span className="dots">{DC.map((c) => <i key={c} style={{ background: c }} />)}</span>
@@ -220,6 +228,8 @@ export default function WinnersReveal({ className }: { className: string }) {
             <div className="T white" style={{ top: 250, fontSize: 80 }}>KOCHI</div>
             <div className="T pink" style={{ top: 370, fontSize: 44 }}>THE HIDDEN ONE · ONLINE</div>
             <div className="floor" style={{ height: 250 }} />
+            <div className="T" style={{ top: 690, fontSize: 52, color: "var(--yel)" }}>{num(gik.count ?? g.length)} PLAYERS</div>
+            {totals.start ? <div className="T" style={{ top: 752, fontSize: 32, color: "#ffb38a" }}>{num(totals.start)} RUNS PLAYED</div> : null}
             <img className="spr" src="/reveal/ammu.svg" alt="" style={{ left: 330, bottom: 270, width: 140 }} />
             <img className="spr" src="/reveal/kili.svg" alt="" style={{ left: 560, top: 430, width: 110 }} />
             <img className="spr" src="/reveal/crab-right.svg" alt="" style={{ left: 60, bottom: 236, width: 170 }} />
@@ -234,6 +244,7 @@ export default function WinnersReveal({ className }: { className: string }) {
             </div>
           </div>
           <div className="vs">And the<br />winners<br />are…</div>
+          <EventStrip />
         </div>
       ),
     });
@@ -522,7 +533,6 @@ export default function WinnersReveal({ className }: { className: string }) {
               <div className="floor" style={{ height: 280 }} />
               <img className="spr" src="/reveal/ammu.svg" alt="" style={{ left: 600, bottom: 290, width: 110 }} />
               <img className="spr" src="/reveal/kili.svg" alt="" style={{ left: 110, top: 470, width: 100 }} />
-              <div className="strip"><img src="/brand/gdg-kochi.svg" alt="GDG Kochi" /><img className="df" src="/brand/devfest-kochi.svg" alt="DevFest Kochi" /></div>
             </div>
             <div className="half dq">
               <Dots top={90} />
@@ -541,6 +551,7 @@ export default function WinnersReveal({ className }: { className: string }) {
               </div>
             </div>
             <div className="vs">WELL<br />PLAYED</div>
+            <EventStrip />
           </div>
         ),
       });

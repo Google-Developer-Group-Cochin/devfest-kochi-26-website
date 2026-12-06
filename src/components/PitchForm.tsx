@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { LIMITS } from "@/lib/pitch-rules";
 import { GdgLogo } from "./shapes";
 
 const STORE = "devfest-kochi-pitch";
 type Saved = { token: string; name: string; title: string };
-type Status = { open: boolean; mine?: boolean; picked?: boolean };
+type Status = { open: boolean; mine?: boolean };
 
 const field = "ink-border mt-1.5 w-full rounded-2xl bg-white px-4 py-3 text-lg";
 const button = "ink-border w-full rounded-full bg-ink px-6 py-3.5 text-lg font-bold text-paper transition-transform active:scale-95 disabled:opacity-50";
@@ -37,7 +37,6 @@ export default function PitchForm() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(true);
-  const [picked, setPicked] = useState(false);
   const [problem, setProblem] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,71 +59,11 @@ export default function PitchForm() {
           forget();
           mine = null;
         }
-        setPicked(Boolean(mine && state?.picked));
         setSaved(mine);
       })
       .catch((e: Error) => setProblem(e.message))
       .finally(() => setReady(true));
   }, []);
-
-  // Once in, keep an eye on the draw: the phone is how someone finds out the wheel stopped on them.
-  useEffect(() => {
-    if (!saved) return;
-    let alive = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const check = async () => {
-      // Only while the page is on screen: a phone in a pocket doesn't need to ask.
-      if (document.hidden) {
-        timer = setTimeout(check, 4000);
-        return;
-      }
-      try {
-        const res = await fetch("/api/pitch", { cache: "no-store", headers: { "x-pitch-token": saved.token } });
-        const state = res.ok ? ((await res.json()) as Status) : null;
-        if (alive && state) {
-          setOpen(state.open);
-          if (state.mine === false) {
-            // Removed, or the draw was cleared: back to the form.
-            forget();
-            setSaved(null);
-            setPicked(false);
-            return;
-          }
-          setPicked(Boolean(state.picked));
-        }
-      } catch {
-        // no signal for a moment: try again on the next round
-      }
-      if (alive) timer = setTimeout(check, 6000);
-    };
-    timer = setTimeout(check, 6000);
-    // Back on screen: look straight away.
-    const onShow = () => {
-      if (document.hidden || !alive) return;
-      clearTimeout(timer);
-      check();
-    };
-    document.addEventListener("visibilitychange", onShow);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onShow);
-    };
-  }, [saved]);
-
-  // A buzz the moment the wheel lands on this device's entry.
-  const buzzed = useRef(false);
-  useEffect(() => {
-    if (picked && !buzzed.current) {
-      buzzed.current = true;
-      try {
-        navigator.vibrate?.([200, 100, 200, 100, 400]);
-      } catch {
-        // no vibration here
-      }
-    }
-    if (!picked) buzzed.current = false;
-  }, [picked]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -168,38 +107,26 @@ export default function PitchForm() {
         <p className="mt-4 text-lg text-ink-soft" role="status">
           Loading…
         </p>
-      ) : saved && picked ? (
-        <section className="ink-border mt-6 rounded-3xl bg-pastel-yellow p-6" role="status" aria-live="assertive">
-          <p className="font-mono text-sm uppercase tracking-widest text-ink-soft">The wheel picked you</p>
-          <p className="mt-2 text-4xl leading-[0.95] font-bold tracking-[-0.03em]">You&apos;re up, {saved.name.split(" ")[0]}!</p>
-          <p className="mt-3 text-lg">Head to the stage and pitch &ldquo;{saved.title}&rdquo; in your own words.</p>
-          <ul className="mt-4 list-disc space-y-1 pl-5 text-ink-soft">
-            <li>The timer starts on the big screen when you begin.</li>
-            <li>Say who you are, what the talk is about and why people should care.</li>
-            <li>No slides needed. Just you.</li>
-          </ul>
-        </section>
       ) : saved ? (
         <section className="ink-border mt-6 rounded-3xl bg-pastel-green p-6">
-          <p className="font-mono text-sm uppercase tracking-widest text-ink-soft">You&apos;re in the draw</p>
+          <p className="font-mono text-sm uppercase tracking-widest text-ink-soft">Thanks, you&apos;re in</p>
           <p className="mt-2 text-3xl font-bold">{saved.name}</p>
           <p className="mt-1 text-lg">{saved.title}</p>
-          <p className="mt-4">{open ? "Watch the big screen for the spin." : "Entries have closed. The spin is next."}</p>
-          <p className="mt-2 text-ink-soft">Keep this page open. If the wheel picks you, it tells you here.</p>
+          <p className="mt-4">We&apos;ve got your pitch. The organisers will take it from here.</p>
         </section>
       ) : problem ? (
         <section className="ink-border mt-6 rounded-3xl bg-pastel-red p-6">
-          <p className="text-xl font-bold">The draw isn&apos;t open right now.</p>
+          <p className="text-xl font-bold">Pitches aren&apos;t open right now.</p>
           <p className="mt-2">{problem}</p>
         </section>
       ) : !open ? (
         <section className="ink-border mt-6 rounded-3xl bg-white p-6">
           <p className="text-xl font-bold">Entries are closed.</p>
-          <p className="mt-2 text-ink-soft">The spin is next. Watch the big screen.</p>
+          <p className="mt-2 text-ink-soft">Thanks for your interest. Catch an organiser if you still want to pitch.</p>
         </section>
       ) : (
         <>
-          <p className="mt-4 text-lg text-ink-soft">Tell us what you&apos;d talk about. One spin at the end picks who gets the stage.</p>
+          <p className="mt-4 text-lg text-ink-soft">Tell us what you&apos;d talk about. The organisers will pick from the pitches.</p>
           <form onSubmit={submit} className="mt-6 space-y-5">
             <div>
               <label htmlFor="name" className="font-bold">
@@ -249,7 +176,7 @@ export default function PitchForm() {
               </p>
             )}
             <button disabled={busy} className={button}>
-              {busy ? "Entering…" : "Enter the draw"}
+              {busy ? "Sending…" : "Send my pitch"}
             </button>
           </form>
           <p className="mt-6 text-sm text-ink-soft">

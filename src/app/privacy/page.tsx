@@ -4,7 +4,7 @@ import { pageMeta } from "../page-meta";
 
 export const metadata = pageMeta({
   title: "Privacy · DevFest Kochi 2026",
-  description: "What the DevFest Kochi website, the Glitch in Kochi leaderboard and the talk draw collect, why, and for how long.",
+  description: "What the DevFest Kochi website, the Glitch in Kochi leaderboard and the talk pitches collect, why, and for how long.",
   path: "/privacy",
 });
 
@@ -54,14 +54,14 @@ export default function Privacy() {
       </p>
 
       <h2 className={heading}>Pitching a talk</h2>
-      <p className="mt-3">At the event, a QR code on the big screen opens a form for the talk draw. If you enter, we store:</p>
+      <p className="mt-3">At the event, a QR code on the big screen opens a form to pitch a talk. If you send one, we store:</p>
       <ul className={list}>
-        <li>your name and your talk&apos;s title, which are shown on the big screen and on the wheel;</li>
+        <li>your name and your talk&apos;s title, which only the organisers see;</li>
         <li>your pitch, which only the organisers see;</li>
         <li>a random code, also kept in your browser, so a device can enter only once.</li>
       </ul>
       <p className="mt-3">
-        Organisers can remove an entry, close the draw or clear it. Everything in the draw is deleted automatically 30 days after the last entry or spin.
+        Organisers can remove a pitch, close entries or delete them all. Every pitch is deleted automatically 30 days after the last change.
       </p>
 
       <h2 className={heading}>How long we keep it</h2>
@@ -73,7 +73,7 @@ export default function Privacy() {
       <h2 className={heading}>Services we use</h2>
       <ul className={list}>
         <li>Vercel hosts the site and keeps short-term server logs.</li>
-        <li>Upstash stores the leaderboard and the talk draw.</li>
+        <li>Upstash stores the leaderboard and the talk pitches.</li>
         <li>
           Google provides sign-in, under{" "}
           <a href="https://policies.google.com/privacy" className={link} target="_blank" rel="noopener">

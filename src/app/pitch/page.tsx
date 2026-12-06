@@ -6,7 +6,7 @@ import { siteUrl } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Pitch a talk · DevFest Kochi 2026",
-  description: "The big screen for the DevFest Kochi talk draw: scan the code to enter, and one spin picks who gets the stage.",
+  description: "Scan the code to pitch a talk for the open lightning slot at DevFest Kochi.",
   robots: { index: false, follow: false },
 };
 

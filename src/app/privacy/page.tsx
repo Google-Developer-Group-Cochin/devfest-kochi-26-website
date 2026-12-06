@@ -4,7 +4,7 @@ import { pageMeta } from "../page-meta";
 
 export const metadata = pageMeta({
   title: "Privacy · DevFest Kochi 2026",
-  description: "What the DevFest Kochi website and the Glitch in Kochi leaderboard collect, why, and for how long.",
+  description: "What the DevFest Kochi website, the Glitch in Kochi leaderboard and the talk pitches collect, why, and for how long.",
   path: "/privacy",
 });
 
@@ -12,7 +12,7 @@ const heading = "mt-10 text-2xl font-bold tracking-tight";
 const list = "mt-3 list-disc space-y-2 pl-5";
 const link = "underline underline-offset-4";
 
-/** Keep this in step with what the code stores (src/lib/leaderboard.ts) and the note on the game's end screen. */
+/** Keep this in step with what the code stores (src/lib/leaderboard.ts, src/lib/pitch.ts) and the note on the game's end screen. */
 export default function Privacy() {
   return (
     <main id="main" className="mx-auto max-w-2xl px-4 py-12 leading-relaxed">
@@ -53,6 +53,17 @@ export default function Privacy() {
         We don&apos;t sell this information or use it for advertising, and share it with no one beyond the services that run the site.
       </p>
 
+      <h2 className={heading}>Pitching a talk</h2>
+      <p className="mt-3">At the event, a QR code on the big screen opens a form to pitch a talk. If you send one, we store:</p>
+      <ul className={list}>
+        <li>your name and your talk&apos;s title, which only the organisers see;</li>
+        <li>your pitch, which only the organisers see;</li>
+        <li>a random code, also kept in your browser, so a device can enter only once.</li>
+      </ul>
+      <p className="mt-3">
+        Organisers can remove a pitch, close entries or delete them all. Every pitch is deleted automatically 30 days after the last change.
+      </p>
+
       <h2 className={heading}>How long we keep it</h2>
       <p className="mt-3">
         The leaderboard and everything stored with it is deleted automatically 30 days after the board closes. If organisers remove an entry, the
@@ -62,7 +73,7 @@ export default function Privacy() {
       <h2 className={heading}>Services we use</h2>
       <ul className={list}>
         <li>Vercel hosts the site and keeps short-term server logs.</li>
-        <li>Upstash stores the leaderboard.</li>
+        <li>Upstash stores the leaderboard and the talk pitches.</li>
         <li>
           Google provides sign-in, under{" "}
           <a href="https://policies.google.com/privacy" className={link} target="_blank" rel="noopener">

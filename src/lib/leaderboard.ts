@@ -1,12 +1,11 @@
-// Server only. The Glitch in Kochi leaderboard, stored in Upstash Redis through its REST API (no SDK needed).
-import { createHash, randomBytes, randomInt } from "node:crypto";
+// Server only. The Glitch in Kochi leaderboard, stored in Upstash Redis (src/lib/redis.ts).
+import { randomBytes, randomInt } from "node:crypto";
+import { address, allow } from "@/lib/rate-limit";
+import { enabled, environment, pipeline, redis } from "@/lib/redis";
 import { type Recording, unpackRecording } from "@/lib/recording";
 
-// The Vercel Marketplace integration sets KV_*; a database created on upstash.com uses UPSTASH_*.
-const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
-
-export const enabled = Boolean(url && token);
+// The routes still take these from here, as they always have.
+export { allow, enabled };
 
 /** When the board closes unless organisers set another time. LEADERBOARD_CLOSES_AT overrides this default.
     4:30 PM IST on the event day, so players can keep landing scores until the closing session. */
@@ -17,7 +16,7 @@ const KEEP_SECONDS = 60 * 60 * 24 * 30;
 const RUN_TTL = 60 * 60 * 24 * 30;
 
 // Preview and local runs get their own keys, so testing never lands on the live board.
-const prefix = `gik:${process.env.VERCEL_ENV ?? "development"}`;
+const prefix = `gik:${environment}`;
 const SCORES = `${prefix}:scores`; // sorted set: Google account id -> rank key (score, then who got there first)
 const PLAYERS = `${prefix}:players`; // hash: account id -> Entry as JSON, and rec:<account id> -> the best run's recording
 const KEYS = `${prefix}:keys`; // hash: the random code a device got when it posted -> account id
@@ -46,61 +45,6 @@ export type Entry = {
   recording: "stored" | "none" | "bad"; // whether the run's recording was posted and well formed
 };
 export type Row = Pick<Entry, "name" | "score" | "time" | "deaths">;
-
-async function redis<T = unknown>(...command: (string | number)[]): Promise<T> {
-  const res = await fetch(url!, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(command),
-    cache: "no-store",
-  });
-  const body = (await res.json()) as { result?: T; error?: string };
-  if (!res.ok || body.error) throw new Error(`Redis: ${body.error ?? res.status}`);
-  return body.result as T;
-}
-
-/** Several commands in one request. A command that fails comes back as an error object in its place. */
-async function pipeline(commands: (string | number)[][]) {
-  const res = await fetch(`${url}/pipeline`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(commands),
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`Redis: ${res.status}`);
-  return ((await res.json()) as { result?: unknown; error?: string }[]).map((r) => r.result);
-}
-
-// Rate limits count by address. Only a hash of it is used, in keys that expire within a day.
-const address = (request: Request) =>
-  createHash("sha256")
-    .update(request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local")
-    .digest("base64url")
-    .slice(0, 16);
-
-// Callers already over their limit are turned away without costing a database command.
-const blocked = new Set<string>();
-
-async function count(key: string, limit: number, ttl: number) {
-  if (blocked.has(key)) return false;
-  const used = await redis<number>("INCR", key);
-  if (used === 1) await redis("EXPIRE", key, ttl);
-  if (used >= limit) {
-    if (blocked.size > 5000) blocked.clear();
-    blocked.add(key);
-  }
-  return used <= limit;
-}
-
-/** Limits per address, by the minute and by the day, so one source can't use up the database's allowance.
-    Generous, because a whole venue or campus can share one address. */
-export async function allow(request: Request, action: string, perMinute: number, perDay = perMinute * 25) {
-  const key = `${prefix}:rate:${action}:${address(request)}`;
-  return (
-    (await count(`${key}:${Math.floor(Date.now() / 60_000)}`, perMinute, 120)) &&
-    (await count(`${key}:day:${Math.floor(Date.now() / 86_400_000)}`, perDay, 90_000))
-  );
-}
 
 // Remembered briefly: it is read on most requests and rarely changes.
 let closing: { time: number; until: number } | undefined;

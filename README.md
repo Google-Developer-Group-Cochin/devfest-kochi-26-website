@@ -77,13 +77,23 @@ Names, emails and run recordings are deleted automatically 30 days after the boa
 
 ## Pitch a talk
 
-Attendees can send a pitch for the open lightning slot. `/pitch` shows a QR code and how many pitches have come in; it leads to `/pitch/join`, where someone enters a name, a talk title and a short pitch. One device can enter once. None of these pages is linked from the site or indexed.
+`/pitch` is the big screen for the talk draw, made to sit in the slides: the wheel with everyone in the draw and how many are in, and then the one person it picks, full screen with their pitch timer. Only one person speaks, so there is one spin. People enter at `/pitch/join` (put a QR code to it on a slide), where someone enters a name, a talk title and a short pitch. One device can enter once. None of these pages is linked from the site or indexed.
 
-Organisers read the pitches at `/pitch/admin` after entering the organiser key (the same `ORGANISER_KEY` as `/organisers`, remembered on that phone until **Lock**). There they can close or open entries, remove a pitch and delete them all. Picking the speaker happens at the event, not on the site.
+The big screen has no controls at all, so nobody types a key in front of the hall. An organiser runs it from `/pitch/admin` on a phone, after entering the organiser key (the same `ORGANISER_KEY` as `/organisers`, remembered on that phone until **Lock**). The screen follows within about two seconds.
 
-- Only the count is public. Names, titles and pitch texts are only ever sent behind the organiser key.
-- Entries are kept in the same Upstash database as the leaderboard, under keys of their own, and are deleted 30 days after the last change. Preview and local runs get their own list, like the leaderboard.
-- It needs nothing beyond the leaderboard's database and `ORGANISER_KEY`. Without them the pages say entries are offline.
+On `/pitch/admin`:
+
+- **Spin the wheel**: the server picks the speaker at random, and the big screen turns its wheel to them. Once someone is picked the wheel won't spin again, unless they are put back or skipped.
+- With someone on stage, their pitch text is shown, then **Start the pitch** with 1, 2 or 3 minutes or **Custom** (15 seconds to 30 minutes; the phone remembers the last time used). The picked person pitches the talk themselves while the countdown runs on the big screen: **Pause** / **Resume**, **+30 s**, and **Done: end the talk** when they finish. The screen beeps for the last five seconds and sounds at the end; click anywhere on it once so the browser allows sound.
+- **Not here? Pick someone else** (they leave the draw and the wheel spins again), **Put back in the draw**, **Close entries** / **Open entries**, **Show pitches**, **Remove** beside an entry and **Clear the draw**.
+
+The talk screen shows the speaker over a photo: put one at `public/pitch/stage-bg.jpg` (or `.png` / `.webp`; landscape, about 1920×1080). A dark fade keeps the words readable over any photo. Without one it uses the site's look: paper, the track stickers and the `{ }` braces around the name.
+
+The phone someone entered from keeps checking the draw while the page is open, and switches to "You're up!" with a buzz once the wheel lands on them, so they know to come up.
+
+- Names and talk titles are public on that screen. Pitch texts are only ever sent behind the organiser key.
+- Entries are kept in the same Upstash database as the leaderboard, under keys of their own, and are deleted 30 days after the last change. Preview and local runs get their own draw, like the leaderboard.
+- It needs nothing beyond the leaderboard's database and `ORGANISER_KEY`. Without them the screen says the draw is offline.
 
 ## Deploying
 

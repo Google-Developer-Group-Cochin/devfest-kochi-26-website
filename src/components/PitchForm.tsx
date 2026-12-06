@@ -180,7 +180,7 @@ export default function PitchForm() {
             </button>
           </form>
           <p className="mt-6 text-sm text-ink-soft">
-            Your name and talk title are shown on the big screen. Only the organisers see your pitch.{" "}
+            Only the organisers see what you send.{" "}
             <Link href="/privacy" className="underline underline-offset-4">
               Privacy
             </Link>

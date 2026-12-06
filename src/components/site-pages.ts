@@ -5,5 +5,5 @@ export const sitePages = [
   { href: "/team", label: "Team", blurb: "The GDG Cochin volunteers who put DevFest Kochi together.", art: "mattancherry", tint: "var(--color-pastel-green)" },
   { href: "/venue", label: "Venue", blurb: "Where it is, when gates open, and how to get there.", art: "edappally", tint: "var(--color-pastel-yellow)" },
   { href: "/badge", label: "Badge", blurb: "Make your attendee card and post it with #DevFestKochi.", art: "ferry", tint: "var(--color-pastel-blue)" },
-  { href: "/faq", label: "FAQ", blurb: "Tickets, seats, the code of conduct and how to reach us.", art: "malayattoor", tint: "var(--color-pastel-red)" },
+  { href: "/faq", label: "FAQ", blurb: "What's included, the code of conduct and how to reach us.", art: "malayattoor", tint: "var(--color-pastel-red)" },
 ] as const;

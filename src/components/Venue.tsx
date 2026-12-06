@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { agenda, event } from "@/content/site";
+import { agenda, event, siteUrl } from "@/content/site";
 import { Breadcrumb } from "./SectionHead";
 import { GdgLogo } from "./shapes";
 import { useNow } from "./use-now";
@@ -21,7 +21,7 @@ const address = `${event.venue}, ${event.venueArea}`;
 const gates = agenda[0] ? clock(Date.parse(`${event.start.slice(0, 10)}T${agenda[0].start}:00+05:30`)) : clock(start);
 
 const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-const details = `Tickets: ${event.ticketsUrl}\nDirections: ${event.mapsUrl}\nQuestions: ${event.email}`;
+const details = `Agenda: ${siteUrl}/agenda\nDirections: ${event.mapsUrl}\nQuestions: ${event.email}`;
 const gcal = `https://calendar.google.com/calendar/render?${new URLSearchParams({
   action: "TEMPLATE",
   text: event.name,
@@ -44,7 +44,7 @@ function downloadIcs() {
     `SUMMARY:${esc(event.name)}`,
     `LOCATION:${esc(address)}`,
     `DESCRIPTION:${esc(details)}`,
-    `URL:${event.ticketsUrl}`,
+    `URL:${siteUrl}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ].join("\r\n");
@@ -227,9 +227,8 @@ export default function Venue({ heading: Heading = "h2" }: { heading?: "h1" | "h
               </span>
             </p>
 
-            <div className="-mx-1 mt-4 grid grid-cols-4 gap-1.5 border-b border-[#ececec] pb-[18px] sm:-mx-1.5 sm:mt-[18px]">
+            <div className="-mx-1 mt-4 grid grid-cols-3 gap-1.5 border-b border-[#ececec] pb-[18px] sm:-mx-1.5 sm:mt-[18px]">
               <Action main href={event.mapsUrl} label="Directions" icon={<DirectionsIcon />} />
-              <Action href={event.ticketsUrl} label="Tickets" icon={<TicketIcon />} />
               <div ref={calRef} className="relative">
                 <button
                   type="button"
@@ -303,14 +302,6 @@ export default function Venue({ heading: Heading = "h2" }: { heading?: "h1" | "h
                   <path d="M3 11l18-8-8 18-2-8-8-2z" />
                 </svg>
                 Open in Google Maps
-              </a>
-              <a
-                href={event.ticketsUrl}
-                target="_blank"
-                rel="noopener"
-                className="inline-flex items-center justify-center rounded-full border border-[#dadce0] bg-white px-[18px] py-3.5 text-[15.5px] font-semibold whitespace-nowrap text-[#1a73e8] max-[900px]:flex-1"
-              >
-                Get ticket
               </a>
             </div>
           </div>
@@ -455,12 +446,6 @@ const PinIcon = ({ size }: { size: number }) => (
 const DirectionsIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
     <path d="M21.7 11.3l-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z" />
-  </svg>
-);
-const TicketIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
-    <path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" />
-    <path d="M14 6v12" strokeDasharray="2 2.5" />
   </svg>
 );
 const CalendarIcon = () => (

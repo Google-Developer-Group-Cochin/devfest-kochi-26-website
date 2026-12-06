@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useId, useState } from "react";
 import { event, faqs } from "@/content/site";
 import DateText from "./DateText";
@@ -33,7 +34,7 @@ export default function Faq({ heading: Heading = "h2" }: { heading?: "h1" | "h2"
 
   return (
     <section id="faq" aria-labelledby="faq-title" className="mx-auto max-w-6xl px-5 pb-20 sm:pb-32">
-      <SectionHead as={Heading} id="faq-title" label="FAQ" title="Good questions" lead="Tickets, seats and the ground rules. Anything else, just ask." art="malayattoor" tilt={-4} />
+      <SectionHead as={Heading} id="faq-title" label="FAQ" title="Good questions" lead="What's included and the ground rules. Anything else, just ask." art="malayattoor" tilt={-4} />
 
       <div className="mt-8 grid items-start gap-5 sm:mt-12 md:grid-cols-[1.6fr_1fr] md:gap-6">
         <ul className="ink-border divide-y-[1.5px] divide-ink/10 rounded-[22px] bg-white px-5 sm:px-7">
@@ -92,12 +93,12 @@ export default function Faq({ heading: Heading = "h2" }: { heading?: "h1" | "h2"
             </dd>
           </dl>
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <a href={event.ticketsUrl} target="_blank" rel="noopener" className="ink-border rounded-full bg-ink px-5 py-2.5 font-bold text-paper transition-transform active:scale-95">
-              Get tickets
-            </a>
-            <a href={event.mapsUrl} target="_blank" rel="noopener" className="ink-border rounded-full bg-white px-5 py-2.5 font-bold transition-transform active:scale-95">
+            <a href={event.mapsUrl} target="_blank" rel="noopener" className="ink-border rounded-full bg-ink px-5 py-2.5 font-bold text-paper transition-transform active:scale-95">
               Directions
             </a>
+            <Link href="/agenda" className="ink-border rounded-full bg-white px-5 py-2.5 font-bold transition-transform active:scale-95">
+              Agenda
+            </Link>
           </div>
           <p className="mt-6 border-t-[1.5px] border-ink/15 pt-4 text-[15px] leading-snug">
             Still stuck? Write to{" "}

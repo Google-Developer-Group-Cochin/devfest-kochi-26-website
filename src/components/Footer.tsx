@@ -6,7 +6,6 @@ import { GdgLogo } from "./shapes";
 const site = [{ href: "/", label: "Home" }, ...sitePages];
 
 const elsewhere = [
-  { href: event.ticketsUrl, label: "Tickets on KonfHub" },
   { href: event.communityUrl, label: "GDG Cochin community" },
   { href: `mailto:${event.email}`, label: event.email },
   { href: "https://developers.google.com/community/guidelines", label: "Community guidelines" },
@@ -25,12 +24,12 @@ export default function Footer() {
             {new Date(event.start).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).replace(" ", " ")}.
           </p>
           <a
-            href={event.ticketsUrl}
+            href={event.mapsUrl}
             target="_blank"
             rel="noopener"
             className="inline-flex items-center gap-3 rounded-full border-2 border-paper bg-(--track) py-2 pr-2 pl-6 text-lg font-bold text-ink transition-transform hover:-rotate-1 active:scale-95"
           >
-            Get tickets
+            Get directions
             <span aria-hidden className="grid size-10 place-items-center rounded-full bg-ink text-paper">
               →
             </span>

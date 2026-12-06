@@ -5,7 +5,7 @@ import { pageMeta } from "../../page-meta";
 
 export const metadata = pageMeta({
   title: pageTitle("FAQ"),
-  description: `Tickets, seats, the code of conduct and how to reach the team: answers about DevFest Kochi ${year}, ${event.dateLabel} at ${event.place}.`,
+  description: `What's included, the code of conduct and how to reach the team: answers about DevFest Kochi ${year}, ${event.dateLabel} at ${event.place}.`,
   path: "/faq",
 });
 

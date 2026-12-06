@@ -51,20 +51,12 @@ export default function ComingSoon() {
         </h2>
         <div className="max-w-[40ch]">
           <p className="text-lg text-ink/75">
-            We&apos;re locking in tracks, sessions and speakers for <DateText text={event.dateLabel} />. Passes are open now, so grab yours before the reveal.
+            We&apos;re locking in tracks, sessions and speakers for <DateText text={event.dateLabel} />.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <a
-              href={event.ticketsUrl}
-              target="_blank"
-              rel="noopener"
-              className="ink-border inline-block rounded-full bg-ink px-5 py-2.5 font-bold text-paper transition-transform hover:-rotate-1 active:scale-95"
-            >
-              Get your pass
-            </a>
-            <a
               href={`mailto:${event.email}?subject=Speaking at ${event.name}`}
-              className="ink-border inline-block rounded-full bg-white px-5 py-2.5 font-bold transition-transform hover:rotate-1 active:scale-95"
+              className="ink-border inline-block rounded-full bg-ink text-paper px-5 py-2.5 font-bold transition-transform hover:-rotate-1 active:scale-95"
             >
               Pitch a talk
             </a>

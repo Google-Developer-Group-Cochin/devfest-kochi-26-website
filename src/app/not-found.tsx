@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import GameEgg, { FerrySign } from "@/components/GameEgg";
 import { Brace, GdgLogo } from "@/components/shapes";
-import { event } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Page not found · DevFest Kochi",
@@ -44,9 +43,9 @@ export default function NotFound() {
               </svg>
             </span>
           </Link>
-          <a href={event.ticketsUrl} target="_blank" rel="noopener" className="font-bold underline decoration-2 underline-offset-4 hover:decoration-(--track)">
-            Get tickets
-          </a>
+          <Link href="/agenda" className="font-bold underline decoration-2 underline-offset-4 hover:decoration-(--track)">
+            See the agenda
+          </Link>
         </div>
       </div>
 

@@ -72,21 +72,13 @@ export default function Nav() {
               </li>
             ))}
           </ul>
-          <a
-            href={event.ticketsUrl}
-            target="_blank"
-            rel="noopener"
-            className="ink-border ml-auto shrink-0 rounded-full bg-(--track) px-4 py-2 text-[15px] font-bold transition-transform active:scale-95 max-md:hidden lg:ml-2"
-          >
-            Get tickets
-          </a>
           <button
             ref={toggle}
             type="button"
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => setOpen((o) => !o)}
-            className="ink-border grid size-9 shrink-0 place-items-center rounded-full bg-white max-md:ml-auto sm:size-10 lg:hidden"
+            className="ink-border grid size-9 shrink-0 place-items-center rounded-full bg-white ml-auto sm:size-10 lg:hidden"
           >
             <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>

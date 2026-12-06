@@ -82,6 +82,12 @@ html.lenis, html.lenis body { height: auto; }
   border: 2px solid var(--color-ink);
 }
 
+/* Text that may be in any script (names and talk titles in the draw): the site's sans, then Noto Sans Malayalam
+   before the system's, so Malayalam shows on a stage laptop that has no font for it. */
+@utility font-any-script {
+  font-family: var(--font-google-sans), var(--font-noto-malayalam), system-ui, sans-serif;
+}
+
 @utility marquee {
   animation: marquee 38s linear infinite;
 }
@@ -234,6 +240,17 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes art-breathe {
   0%, 100% { transform: scale(1, 1); }
   50% { transform: scale(1.012, 0.985); }
+}
+
+/* The spinner's pointer (PitchWheel.tsx) kicks as each slice passes under it. */
+.pointer-kick {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: pointer-kick 90ms ease-out;
+}
+@keyframes pointer-kick {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(0); }
 }
 
 ::view-transition-old(root),

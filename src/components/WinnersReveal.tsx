@@ -220,6 +220,9 @@ export default function WinnersReveal({ className }: { className: string }) {
             <div className="T white" style={{ top: 250, fontSize: 80 }}>KOCHI</div>
             <div className="T pink" style={{ top: 370, fontSize: 44 }}>THE HIDDEN ONE · ONLINE</div>
             <div className="floor" style={{ height: 250 }} />
+            <div className="T" style={{ top: 690, fontSize: 52, color: "var(--yel)" }}>{num(gik.count ?? g.length)} PLAYERS</div>
+            {totals.start ? <div className="T" style={{ top: 752, fontSize: 32, color: "#ffb38a" }}>{num(totals.start)} RUNS PLAYED</div> : null}
+            <div className="strip" style={{ height: 70, gap: 70 }}><img src="/brand/gdg-kochi.svg" alt="GDG Kochi" style={{ height: 34 }} /><img className="df" src="/brand/devfest-kochi.svg" alt="DevFest Kochi" style={{ height: 30 }} /></div>
             <img className="spr" src="/reveal/ammu.svg" alt="" style={{ left: 330, bottom: 270, width: 140 }} />
             <img className="spr" src="/reveal/kili.svg" alt="" style={{ left: 560, top: 430, width: 110 }} />
             <img className="spr" src="/reveal/crab-right.svg" alt="" style={{ left: 60, bottom: 236, width: 170 }} />

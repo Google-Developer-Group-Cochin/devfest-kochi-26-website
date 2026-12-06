@@ -158,6 +158,7 @@ body:not(.embed) [data-exit]{display:none!important}
 body.replay #touch,body.replay #pauseBtn,body.replay #rotate{display:none!important}
 #rotate [data-exit]{display:block;margin:14px auto 0;background:none;color:#fff4dc;text-decoration:underline;font-size:15px}
 .prize{font-family:var(--gik-mono);font-size:calc(var(--u)*4.4);color:var(--yel);margin:calc(var(--u)*3) 0 0;min-height:1em}
+.prize.closed{display:inline-block;background:#ea4335;color:#fff;padding:calc(var(--u)*1.5) calc(var(--u)*4);font-size:calc(var(--u)*5)}
 .fine{font-family:var(--gik-mono);font-size:calc(var(--u)*4);line-height:1.5;color:var(--dim);margin-top:calc(var(--u)*2)}
 .fine a{color:inherit}
 #gbtn{display:flex;margin:calc(var(--u)*2) 0;min-height:40px;color-scheme:light}

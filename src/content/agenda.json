@@ -9,16 +9,16 @@
 
   { "start": "11:05", "end": "11:30", "title": "Keep It Local: RAG Without the Round Trip", "kind": "talk", "room": "Main Stage", "code": "T01-S01", "speakers": ["Ayushi Gupta"] },
   { "start": "11:35", "end": "12:00", "title": "Build, Evaluate, Deploy: The Complete Agent Development Lifecycle with ADK and Agents CLI", "kind": "talk", "room": "Main Stage", "code": "T01-S05", "speakers": ["Sanket Bisne"] },
-  { "start": "12:20", "end": "12:30", "title": "The Winner's Playbook for Building Agentic AI with Google ADK", "kind": "lightning", "room": "Main Stage", "code": "T01-L01", "speakers": ["Yash Thakare"] },
-  { "start": "12:10", "end": "12:20", "title": "Beyond Guardrails: Seven Pillars for Securing DevOps Agents", "kind": "lightning", "room": "Main Stage", "code": "T01-L02", "speakers": ["Sudhish Nair"] },
-  { "start": "12:00", "end": "12:10", "title": "Small Model, Big Recall: Building On-Device AI Search with EmbeddingGemma 2", "kind": "lightning", "room": "Main Stage", "code": "T01-L03", "speakers": ["Mathews Shaji"] },
+  { "start": "13:45", "end": "13:55", "title": "The Winner's Playbook for Building Agentic AI with Google ADK", "kind": "lightning", "room": "Main Stage", "code": "T01-L01", "speakers": ["Yash Thakare"] },
+  { "start": "13:35", "end": "13:45", "title": "Beyond Guardrails: Seven Pillars for Securing DevOps Agents", "kind": "lightning", "room": "Main Stage", "code": "T01-L02", "speakers": ["Sudhish Nair"] },
+  { "start": "13:25", "end": "13:35", "title": "Small Model, Big Recall: Building On-Device AI Search with EmbeddingGemma 2", "kind": "lightning", "room": "Main Stage", "code": "T01-L03", "speakers": ["Mathews Shaji"] },
   { "start": "11:05", "end": "12:10", "title": "Building and Scaling Applications with AI", "kind": "workshop", "room": "Workshop Lab", "code": "T02-W01", "speakers": ["Sunith V S"] },
   { "start": "12:10", "end": "13:00", "title": "Reconstructing the Unseen: Convex Optimization and Regularization in Medical Imaging", "kind": "workshop", "room": "Workshop Lab", "code": "T02-W02", "speakers": ["Dr. G Pavithra"] },
   { "start": "11:05", "end": "11:55", "title": "Birds of a Feather: Being human in the age of AI", "kind": "panel", "room": "Panel Room", "code": "T03-P01", "speakers": ["Ansil H", "Vishnu K S", "Adarsh K Kumar"] },
 
   { "start": "12:30", "end": "13:25", "title": "Lunch and games", "kind": "break" },
 
-  { "start": "13:25", "end": "13:50", "title": "Trust, but verify: guardrails for AI-written code with Google Antigravity and SonarQube", "kind": "talk", "room": "Main Stage", "code": "T01-S03", "speakers": ["Akash Kamerkar"] },
+  { "start": "12:00", "end": "12:25", "title": "Trust, but verify: guardrails for AI-written code with Google Antigravity and SonarQube", "kind": "talk", "room": "Main Stage", "code": "T01-S03", "speakers": ["Akash Kamerkar"] },
   { "start": "13:55", "end": "14:20", "title": "The Future of Mobile Is On-Device LLMs", "kind": "talk", "room": "Main Stage", "code": "T01-S02", "speakers": ["Divyanshu Bhargava"] },
   { "start": "14:25", "end": "14:50", "title": "MicroVMs for Agents: Why Every Tool Call Deserves Its Own Kernel", "kind": "talk", "room": "Main Stage", "code": "T01-S06", "speakers": ["Poushali Chattopadhyay"] },
   { "start": "15:50", "end": "16:15", "title": "Tea break", "kind": "break", "room": "Main Stage" },

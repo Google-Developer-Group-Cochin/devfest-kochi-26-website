@@ -6,18 +6,20 @@ import { enabled } from "@/lib/redis";
 
 const OFFLINE = "The draw is offline.";
 
-/** Whether entries are open and how many are in, for the QR screen and the form. No names or pitches: those are for
-    the organisers. A device that has entered can ask whether its own entry is still in (`mine`). */
+/** The draw as the big screen shows it: who is in and who has been picked, without the pitch texts. A device that has
+    entered can ask whether its own entry is still in (`mine`) and whether it has been picked to come up (`picked`). */
 export async function GET(request: Request) {
   if (!enabled) return fail(OFFLINE, 503);
   const token = request.headers.get("x-pitch-token");
   return guard(async () => {
-    // Generous: a whole venue can share one address.
+    // Generous: a whole venue can share one address, the big screen asks every two seconds and every phone that has
+    // entered checks in every few seconds.
     if (!(await allow(request, "pitch-read", 3000, 300_000))) return fail("Too many requests. Wait a minute.", 429);
-    const { open, pool } = await draw();
-    const state = { open, count: pool.length };
+    const state = await draw();
     if (!token || !validToken(token)) return Response.json(state, { headers: { "Cache-Control": "no-store" } });
-    return Response.json({ ...state, mine: Boolean(await entryIdFor(token)) }, { headers: { "Cache-Control": "no-store" } });
+    const id = await entryIdFor(token);
+    const picked = Boolean(id) && state.picked.some((e) => e.id === id);
+    return Response.json({ ...state, mine: Boolean(id), picked }, { headers: { "Cache-Control": "no-store" } });
   }, "The draw is unreachable.");
 }
 

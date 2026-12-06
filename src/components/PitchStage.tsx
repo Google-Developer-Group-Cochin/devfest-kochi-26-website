@@ -157,7 +157,7 @@ export default function PitchStage() {
           <h1 className="mt-[4vh] text-[clamp(3rem,6.2vw,7rem)] leading-[0.95] font-bold tracking-[-0.045em] text-balance">
             <Brace side="left" className="inline h-[0.9em] w-auto align-[-0.08em] text-yellow" /> Who gets the stage? <Brace side="right" className="inline h-[0.9em] w-auto align-[-0.08em] text-yellow" />
           </h1>
-          <p className="mt-[3vh] max-w-[30ch] text-[clamp(1.1rem,1.9vw,2rem)] text-ink-soft">One spin, totally random. The winner pitches their talk at 4:10.</p>
+          <p className="mt-[3vh] max-w-[30ch] text-[clamp(1.1rem,1.9vw,2rem)] text-ink-soft">One spin, totally random. The winner pitches their talk.</p>
           <p className="ink-border mt-[4vh] inline-flex overflow-hidden rounded-full bg-white text-[clamp(1rem,1.6vw,1.6rem)] font-bold" aria-live="polite">
             <span className="px-5 py-1.5 tabular-nums">
               {count} {count === 1 ? "pitch" : "pitches"}

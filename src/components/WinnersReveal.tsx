@@ -213,7 +213,6 @@ export default function WinnersReveal({ className }: { className: string }) {
     const list: Scene[] = [];
     const gRest = g.slice(3, 10);
     const dRest = d.slice(3, 10);
-    const totals = gik.stats?.totals ?? {};
 
     list.push({
       id: "open",
@@ -228,8 +227,7 @@ export default function WinnersReveal({ className }: { className: string }) {
             <div className="T white" style={{ top: 250, fontSize: 80 }}>KOCHI</div>
             <div className="T pink" style={{ top: 370, fontSize: 44 }}>THE HIDDEN ONE · ONLINE</div>
             <div className="floor" style={{ height: 250 }} />
-            <div className="T" style={{ top: 690, fontSize: 52, color: "var(--yel)" }}>{num(gik.count ?? g.length)} PLAYERS</div>
-            {totals.start ? <div className="T" style={{ top: 752, fontSize: 32, color: "#ffb38a" }}>{num(totals.start)} RUNS PLAYED</div> : null}
+            <div className="T" style={{ top: 705, fontSize: 52, color: "var(--yel)" }}>FINAL BOARD</div>
             <img className="spr" src="/reveal/ammu.svg" alt="" style={{ left: 330, bottom: 270, width: 140 }} />
             <img className="spr" src="/reveal/kili.svg" alt="" style={{ left: 560, top: 430, width: 110 }} />
             <img className="spr" src="/reveal/crab-right.svg" alt="" style={{ left: 60, bottom: 236, width: 170 }} />
@@ -254,7 +252,7 @@ export default function WinnersReveal({ className }: { className: string }) {
       title: "Glitch: final board",
       subs: 0,
       host: {
-        say: `Glitch in Kochi was hidden behind a ferry on our 404 page. ${num(gik.count ?? g.length)} of you found it and got on the board.`,
+        say: `Glitch in Kochi was hidden behind a ferry on our 404 page. Let's see who topped the board.`,
         do: ["Don't say or show the game's address: finding it is part of the game."],
       },
       render: () => (
@@ -268,10 +266,6 @@ export default function WinnersReveal({ className }: { className: string }) {
           <img className="spr" src="/reveal/kili.svg" alt="" style={{ left: 1340, top: 330, width: 100 }} />
           <img className="spr" src="/reveal/crab-right.svg" alt="" style={{ left: 80, bottom: 288, width: 220 }} />
           <img className="spr" src="/reveal/crab-left.svg" alt="" style={{ right: 90, bottom: 288, width: 200 }} />
-          <div className="scorebox" style={{ bottom: 110 }}>
-            <div className="big" style={{ fontSize: 64 }}>{num(gik.count ?? g.length)} ON THE BOARD</div>
-            {totals.start ? <div className="meta">{num(totals.start)} RUNS PLAYED{totals.finish ? ` · ${num(totals.finish)} FINISHED` : ""}</div> : null}
-          </div>
         </div>
       ),
     });

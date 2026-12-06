@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { EMPTY_STAGE, PITCH_MAX, PITCH_MIN, SPIN_MS, type Entrant, type Picked, type Stage, type TimerAction } from "@/lib/stage";
+import { clock, timerState, useServerNow } from "./PitchTimer";
 import { GdgLogo } from "./shapes";
 
-type Entrant = { id: string; name: string; title: string };
-type Draw = { open: boolean; pool: Entrant[]; pitches: Record<string, string> };
+type Draw = { open: boolean; pool: Entrant[]; picked: Picked[]; stage: Stage; now: number; pitches: Record<string, string> };
 
 const KEY_STORE = "devfest-kochi-pitch-admin-key";
-const POLL_MS = 5000;
+const LENGTH_STORE = "devfest-kochi-pitch-length";
+const CHOICES = [60, 120, 180]; // the quick picks for how long a pitch is, in seconds
+const POLL_MS = 2000;
 
 const card = "ink-border rounded-3xl bg-white p-5";
 const big = "ink-border w-full rounded-full px-6 py-4 text-xl font-bold transition-transform active:scale-95 disabled:opacity-50";
@@ -49,29 +52,108 @@ async function send(body: Record<string, unknown>): Promise<Draw> {
   return json as Draw;
 }
 
-/** The organisers' list of talk pitches: every entry with its pitch text, opening and closing entries, removing one and
-    deleting them all. */
+/** How long the next pitch gets: three quick picks or any time typed in. */
+function LengthPicker({ value, onChange }: { value: number; onChange: (seconds: number) => void }) {
+  const [custom, setCustom] = useState(() => !CHOICES.includes(value));
+  const [typed, setTyped] = useState(() => ({ m: String(Math.floor(value / 60)), s: String(value % 60) }));
+  const fromTyped = (t: { m: string; s: string }) => Math.round((Number(t.m) || 0) * 60 + (Number(t.s) || 0));
+  const type = (t: { m: string; s: string }) => {
+    setTyped(t);
+    onChange(fromTyped(t));
+  };
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Pitch length">
+        {CHOICES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={!custom && value === c}
+            onClick={() => {
+              setCustom(false);
+              onChange(c);
+            }}
+            className={`${pill} ${!custom && value === c ? "bg-ink! text-paper" : ""}`}
+          >
+            {c / 60} min
+          </button>
+        ))}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={custom}
+          onClick={() => {
+            setCustom(true);
+            onChange(fromTyped(typed));
+          }}
+          className={`${pill} ${custom ? "bg-ink! text-paper" : ""}`}
+        >
+          Custom
+        </button>
+      </div>
+      {custom && (
+        <div className="mt-3 flex items-center gap-2">
+          <input
+            aria-label="Minutes"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={30}
+            value={typed.m}
+            onChange={(e) => type({ ...typed, m: e.target.value })}
+            className="ink-border w-20 rounded-full bg-white px-3 py-2 text-center text-lg font-bold tabular-nums"
+          />
+          <span className="font-bold">min</span>
+          <input
+            aria-label="Seconds"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={59}
+            step={5}
+            value={typed.s}
+            onChange={(e) => type({ ...typed, s: e.target.value })}
+            className="ink-border w-20 rounded-full bg-white px-3 py-2 text-center text-lg font-bold tabular-nums"
+          />
+          <span className="font-bold">s</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The organisers' remote for the talk draw, on a phone: spin for the one speaker, run their pitch timer, open and close entries, read
+ * the pitches, remove or put back entries. The big screen (/pitch) follows within a couple of seconds.
+ */
 export default function PitchAdmin() {
   const [key, setKey] = useState("");
   const [ready, setReady] = useState(false);
   const [typedKey, setTypedKey] = useState("");
   const [draw, setDraw] = useState<Draw | null>(null);
+  const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [problem, setProblem] = useState("");
+  const [length, setLength] = useState(CHOICES[0]);
+  const [pitches, setPitches] = useState(false);
 
   // Read what this phone remembers once it is in the browser.
   useEffect(() => {
     const saved = store.get(KEY_STORE);
+    const n = Number(store.get(LENGTH_STORE));
     const timer = setTimeout(() => {
       setKey(saved);
+      if (n >= PITCH_MIN && n <= PITCH_MAX) setLength(n);
       setReady(true);
     }, 0);
     return () => clearTimeout(timer);
   }, []);
 
   const receive = useCallback((next: Draw) => {
-    setDraw(next);
+    setDraw({ ...next, stage: next.stage ?? EMPTY_STAGE });
+    setOffset(next.now - Date.now());
     setProblem("");
   }, []);
 
@@ -130,7 +212,23 @@ export default function PitchAdmin() {
     setBusy(false);
   }
 
+  const timerAct = (timer: TimerAction, done = "") => act({ timer }, done);
+
+  function start() {
+    store.set(LENGTH_STORE, String(length));
+    timerAct({ do: "start", length });
+  }
+
+  const stage = draw?.stage ?? EMPTY_STAGE;
+  const ticking = Boolean(stage.timer && stage.timer.endsAt !== null) || Boolean(stage.winner);
+  const now = useServerNow(offset, ticking);
+  const t = timerState(stage.timer, now);
+  // The screen turns the wheel for a few seconds after a spin (plus up to one poll to notice it).
+  const turning = stage.winner ? now - Date.parse(stage.winner.at) < SPIN_MS + POLL_MS : false;
+  const lengthOk = length >= PITCH_MIN && length <= PITCH_MAX;
   const count = draw?.pool.length ?? 0;
+  // Only one person speaks: once someone is picked, the wheel waits until they are put back or removed.
+  const speaker = draw?.picked[0] ?? null;
 
   if (!ready) return null;
 
@@ -141,8 +239,8 @@ export default function PitchAdmin() {
           <GdgLogo className="h-6 w-auto" />
           DevFest Kochi
         </Link>
-        <h1 className="mt-8 text-4xl font-bold tracking-[-0.03em]">Talk pitches</h1>
-        <p className="mt-2 text-ink-soft">The pitches sent in from /pitch/join.</p>
+        <h1 className="mt-8 text-4xl font-bold tracking-[-0.03em]">Talk draw admin</h1>
+        <p className="mt-2 text-ink-soft">Runs the big screen at /pitch from this phone.</p>
         <form onSubmit={unlock} className="mt-6">
           <label htmlFor="organiser-key" className="block font-bold">
             Organiser key
@@ -169,14 +267,14 @@ export default function PitchAdmin() {
     <main id="main" className="font-any-script mx-auto max-w-md space-y-4 px-4 py-5">
       <header className="flex items-center justify-between gap-3">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">Talk pitches</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">Talk draw admin</p>
           <p className="text-lg font-bold">
-            {count} {count === 1 ? "pitch" : "pitches"}
+            {count} in the draw · {speaker ? "speaker picked" : "no speaker yet"}
           </p>
         </div>
         <div className="flex gap-2">
           <Link href="/pitch" target="_blank" className="ink-border rounded-full bg-white px-3 py-1 text-sm font-bold">
-            QR screen
+            Screen
           </Link>
           <button type="button" onClick={lock} className="ink-border rounded-full bg-white px-3 py-1 text-sm font-bold">
             Lock
@@ -185,6 +283,78 @@ export default function PitchAdmin() {
       </header>
 
       {problem && <p className="ink-border rounded-2xl bg-pastel-red px-4 py-2 font-bold">{problem}</p>}
+
+      <section className={`${card} ${stage.winner ? "bg-pastel-yellow!" : ""}`}>
+        {!stage.winner && speaker ? (
+          <>
+            <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">The speaker</p>
+            <p className="mt-1 text-3xl leading-tight font-bold">{speaker.name}</p>
+            <p className="mt-1 text-lg">{speaker.title}</p>
+            <p className="mt-3 text-ink-soft">Their talk is over. Only one person speaks, so the wheel is done.</p>
+            <button type="button" disabled={busy} onClick={() => confirm(`Put ${speaker.name} back and spin again?`) && act({ restore: speaker.id }, `${speaker.name} is back in the draw.`)} className={`${pill} mt-4`}>
+              Put back in the draw
+            </button>
+          </>
+        ) : !stage.winner ? (
+          <>
+            <h2 className="text-xl font-bold">Pick the speaker</h2>
+            <p className="mt-1 text-ink-soft">{count ? "One spin picks one person at random, and the wheel turns on the big screen." : "Nobody is in the draw yet."}</p>
+            <button type="button" disabled={busy || !count} onClick={() => confirm("Spin now? Only one person gets picked.") && act({ spin: true })} className={`${big} mt-4 bg-ink text-paper`}>
+              Spin the wheel
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">{turning ? "Spinning on the screen…" : "On stage"}</p>
+            <p className="mt-1 text-3xl leading-tight font-bold">{stage.winner.name}</p>
+            <p className="mt-1 text-lg">{stage.winner.title}</p>
+            {draw?.pitches[stage.winner.id] && <p className="mt-3 rounded-2xl bg-white/70 p-3 text-sm">{draw.pitches[stage.winner.id]}</p>}
+
+            {t.phase === "waiting" ? (
+              <div className="mt-5">
+                <p className="mb-2 font-bold">How long do they get?</p>
+                <LengthPicker value={length} onChange={setLength} />
+                {!lengthOk && <p className="mt-2 text-sm font-bold text-red">Pick between 15 seconds and 30 minutes.</p>}
+                <button type="button" disabled={busy || !lengthOk} onClick={start} className={`${big} mt-4 bg-green text-white`}>
+                  Start the pitch · {clock(length)}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-5 text-center">
+                <p className={`text-7xl font-bold tracking-tight tabular-nums ${t.phase === "over" || t.left <= 15 ? "text-red" : ""}`}>{t.phase === "over" ? "Time!" : clock(t.left)}</p>
+                <p className="mt-1 text-ink-soft">{t.phase === "over" ? "Time is up" : t.phase === "paused" ? "Paused" : "Pitching now"}</p>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  {t.phase !== "over" && (
+                    <button type="button" disabled={busy} onClick={() => timerAct({ do: t.phase === "running" ? "pause" : "resume" })} className={pill}>
+                      {t.phase === "running" ? "Pause" : "Resume"}
+                    </button>
+                  )}
+                  <button type="button" disabled={busy} onClick={() => timerAct({ do: "more", seconds: 30 })} className={`${pill} ${t.phase === "over" ? "col-span-2" : ""}`}>
+                    +30 s
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <button type="button" disabled={busy} onClick={() => confirm("End the talk and take it off the big screen?") && timerAct({ do: "done" }, "The talk is over.")} className={`${big} mt-4 bg-ink text-paper`}>
+              Done: end the talk
+            </button>
+            <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2">
+              <button
+                type="button"
+                disabled={busy || !count}
+                onClick={() => confirm(`${stage.winner!.name} isn't here? They leave the draw and the wheel picks someone else.`) && act({ skip: stage.winner!.id }, "Picking someone else…")}
+                className={link}
+              >
+                Not here? Pick someone else
+              </button>
+              <button type="button" disabled={busy} onClick={() => act({ restore: stage.winner!.id }, `${stage.winner!.name} is back in the draw.`)} className={link}>
+                Put back in the draw
+              </button>
+            </div>
+          </>
+        )}
+      </section>
 
       <p role="status" className="min-h-6 text-center text-ink-soft">
         {message}
@@ -205,8 +375,11 @@ export default function PitchAdmin() {
       <section className={card}>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-bold">
-            Pitches <span className="text-ink-soft">· {count}</span>
+            In the draw <span className="text-ink-soft">· {count}</span>
           </h2>
+          <button type="button" onClick={() => setPitches((p) => !p)} aria-pressed={pitches} className={link}>
+            {pitches ? "Hide pitches" : "Show pitches"}
+          </button>
         </div>
         {count === 0 ? (
           <p className="mt-3 text-ink-soft">Nobody yet.</p>
@@ -217,9 +390,9 @@ export default function PitchAdmin() {
                 <div className="min-w-0">
                   <p className="font-bold">{e.name}</p>
                   <p className="text-sm text-ink-soft">{e.title}</p>
-                  {draw?.pitches[e.id] && <p className="mt-1 text-sm whitespace-pre-line">{draw.pitches[e.id]}</p>}
+                  {pitches && draw?.pitches[e.id] && <p className="mt-1 text-sm">{draw.pitches[e.id]}</p>}
                 </div>
-                <button type="button" disabled={busy} onClick={() => confirm(`Remove ${e.name}'s pitch?`) && act({ remove: e.id }, `${e.name} was removed.`)} className={link}>
+                <button type="button" disabled={busy} onClick={() => confirm(`Remove ${e.name} from the draw?`) && act({ remove: e.id }, `${e.name} was removed.`)} className={link}>
                   Remove
                 </button>
               </li>
@@ -232,10 +405,10 @@ export default function PitchAdmin() {
         <button
           type="button"
           disabled={busy}
-          onClick={() => confirm("Delete every pitch?") && act({ reset: true }, "All pitches deleted.")}
+          onClick={() => confirm("Clear the whole draw? Every entry and the pick are deleted.") && act({ reset: true }, "The draw is cleared.")}
           className="text-sm text-red underline underline-offset-4 disabled:opacity-50"
         >
-          Delete all pitches
+          Clear the draw
         </button>
       </div>
     </main>

@@ -266,6 +266,8 @@ export default function WinnersReveal({ className }: { className: string }) {
           <img className="spr" src="/reveal/kili.svg" alt="" style={{ left: 1340, top: 330, width: 100 }} />
           <img className="spr" src="/reveal/crab-right.svg" alt="" style={{ left: 80, bottom: 288, width: 220 }} />
           <img className="spr" src="/reveal/crab-left.svg" alt="" style={{ right: 90, bottom: 288, width: 200 }} />
+          <div className="banner" style={{ top: 660 }}><span>AND THE WINNERS ARE…</span></div>
+          <EventStrip />
         </div>
       ),
     });

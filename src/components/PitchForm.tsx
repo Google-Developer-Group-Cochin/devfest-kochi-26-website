@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LIMITS } from "@/lib/pitch-rules";
 import { GdgLogo } from "./shapes";
 
 const STORE = "devfest-kochi-pitch";
 type Saved = { token: string; name: string; title: string };
+type Status = { open: boolean; mine?: boolean; picked?: boolean };
 
 const field = "ink-border mt-1.5 w-full rounded-2xl bg-white px-4 py-3 text-lg";
 const button = "ink-border w-full rounded-full bg-ink px-6 py-3.5 text-lg font-bold text-paper transition-transform active:scale-95 disabled:opacity-50";
@@ -36,6 +37,7 @@ export default function PitchForm() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(true);
+  const [picked, setPicked] = useState(false);
   const [problem, setProblem] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,7 @@ export default function PitchForm() {
         // Only a draw that is switched off is worth hiding the form for. Anything else (a busy server, no signal)
         // leaves the form up: entering is what says for sure whether entries are open.
         if (res.status === 503) throw new Error(json.error || "The draw is offline.");
-        return res.ok ? (json as { open: boolean; mine?: boolean }) : null;
+        return res.ok ? (json as Status) : null;
       })
       .then((state) => {
         if (state) setOpen(state.open);
@@ -58,11 +60,71 @@ export default function PitchForm() {
           forget();
           mine = null;
         }
+        setPicked(Boolean(mine && state?.picked));
         setSaved(mine);
       })
       .catch((e: Error) => setProblem(e.message))
       .finally(() => setReady(true));
   }, []);
+
+  // Once in, keep an eye on the draw: the phone is how someone finds out the wheel stopped on them.
+  useEffect(() => {
+    if (!saved) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      // Only while the page is on screen: a phone in a pocket doesn't need to ask.
+      if (document.hidden) {
+        timer = setTimeout(check, 4000);
+        return;
+      }
+      try {
+        const res = await fetch("/api/pitch", { cache: "no-store", headers: { "x-pitch-token": saved.token } });
+        const state = res.ok ? ((await res.json()) as Status) : null;
+        if (alive && state) {
+          setOpen(state.open);
+          if (state.mine === false) {
+            // Removed, or the draw was cleared: back to the form.
+            forget();
+            setSaved(null);
+            setPicked(false);
+            return;
+          }
+          setPicked(Boolean(state.picked));
+        }
+      } catch {
+        // no signal for a moment: try again on the next round
+      }
+      if (alive) timer = setTimeout(check, 6000);
+    };
+    timer = setTimeout(check, 6000);
+    // Back on screen: look straight away.
+    const onShow = () => {
+      if (document.hidden || !alive) return;
+      clearTimeout(timer);
+      check();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [saved]);
+
+  // A buzz the moment the wheel lands on this device's entry.
+  const buzzed = useRef(false);
+  useEffect(() => {
+    if (picked && !buzzed.current) {
+      buzzed.current = true;
+      try {
+        navigator.vibrate?.([200, 100, 200, 100, 400]);
+      } catch {
+        // no vibration here
+      }
+    }
+    if (!picked) buzzed.current = false;
+  }, [picked]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -106,12 +168,24 @@ export default function PitchForm() {
         <p className="mt-4 text-lg text-ink-soft" role="status">
           Loading…
         </p>
+      ) : saved && picked ? (
+        <section className="ink-border mt-6 rounded-3xl bg-pastel-yellow p-6" role="status" aria-live="assertive">
+          <p className="font-mono text-sm uppercase tracking-widest text-ink-soft">The wheel picked you</p>
+          <p className="mt-2 text-4xl leading-[0.95] font-bold tracking-[-0.03em]">You&apos;re up, {saved.name.split(" ")[0]}!</p>
+          <p className="mt-3 text-lg">Head to the stage and pitch &ldquo;{saved.title}&rdquo; in your own words.</p>
+          <ul className="mt-4 list-disc space-y-1 pl-5 text-ink-soft">
+            <li>The timer starts on the big screen when you begin.</li>
+            <li>Say who you are, what the talk is about and why people should care.</li>
+            <li>No slides needed. Just you.</li>
+          </ul>
+        </section>
       ) : saved ? (
         <section className="ink-border mt-6 rounded-3xl bg-pastel-green p-6">
           <p className="font-mono text-sm uppercase tracking-widest text-ink-soft">You&apos;re in the draw</p>
           <p className="mt-2 text-3xl font-bold">{saved.name}</p>
           <p className="mt-1 text-lg">{saved.title}</p>
           <p className="mt-4">{open ? "Watch the big screen for the spin." : "Entries have closed. The spin is next."}</p>
+          <p className="mt-2 text-ink-soft">Keep this page open. If the wheel picks you, it tells you here.</p>
         </section>
       ) : problem ? (
         <section className="ink-border mt-6 rounded-3xl bg-pastel-red p-6">

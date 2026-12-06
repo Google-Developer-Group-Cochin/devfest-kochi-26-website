@@ -84,3 +84,48 @@ test("a device's code is a long run of letters, digits, dashes or underscores", 
   assert.equal(validToken("0123456789abcdef 0123456789abcdef"), false);
   assert.equal(validToken(12345678901234567890), false);
 });
+
+import { applyTimer, EMPTY_STAGE, parseStage, parseTimerAction, remaining } from "../src/lib/stage.ts";
+
+const onStage = { ...EMPTY_STAGE, seq: 1, winner: { id: "a", name: "A", title: "T", at: "2026-12-06T10:00:00.000Z" }, pool: [{ id: "a", name: "A", title: "T" }] };
+
+test("the pitch timer starts, pauses, resumes and gets more time", () => {
+  const started = applyTimer(onStage, { do: "start", length: 60 }, 1000);
+  assert.equal(remaining(started.timer, 1000), 60);
+  assert.equal(remaining(started.timer, 31_000), 30);
+  const paused = applyTimer(started, { do: "pause" }, 31_000);
+  assert.equal(paused.timer.endsAt, null);
+  assert.equal(remaining(paused.timer, 999_999), 30, "a paused timer doesn't run");
+  const more = applyTimer(paused, { do: "more", seconds: 30 }, 50_000);
+  assert.equal(more.timer.endsAt, null, "more time keeps it paused");
+  assert.equal(remaining(more.timer, 50_000), 60);
+  const resumed = applyTimer(more, { do: "resume" }, 100_000);
+  assert.equal(remaining(resumed.timer, 130_000), 30);
+  // Over, then 30 more seconds: it runs again from now.
+  const over = applyTimer(onStage, { do: "start", length: 15 }, 0);
+  assert.equal(remaining(over.timer, 20_000), 0);
+  assert.equal(applyTimer(over, { do: "pause" }, 20_000), null, "nothing to pause once it is over");
+  const extra = applyTimer(over, { do: "more", seconds: 30 }, 20_000);
+  assert.equal(remaining(extra.timer, 20_000), 30);
+  assert.equal(remaining(extra.timer, 35_000), 15);
+});
+
+test("the timer needs someone on stage, and done clears the stage", () => {
+  assert.equal(applyTimer(EMPTY_STAGE, { do: "start", length: 60 }, 0), null);
+  const done = applyTimer(applyTimer(onStage, { do: "start", length: 60 }, 0), { do: "done" }, 5000);
+  assert.equal(done.winner, null);
+  assert.equal(done.timer, null);
+  assert.equal(done.seq, 1, "done doesn't count as a spin");
+});
+
+test("only sensible timer actions are accepted", () => {
+  assert.deepEqual(parseTimerAction({ do: "start", length: 90 }), { do: "start", length: 90 });
+  assert.equal(parseTimerAction({ do: "start", length: 5 }), null);
+  assert.equal(parseTimerAction({ do: "start", length: 99999 }), null);
+  assert.equal(parseTimerAction({ do: "start", length: 60.5 }), null);
+  assert.equal(parseTimerAction({ do: "more", seconds: 600 }), null);
+  assert.equal(parseTimerAction({ do: "explode" }), null);
+  assert.equal(parseTimerAction("pause"), null);
+  assert.deepEqual(parseStage("not json"), EMPTY_STAGE);
+  assert.deepEqual(parseStage(null), EMPTY_STAGE);
+});

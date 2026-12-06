@@ -1,5 +1,5 @@
 import { body, fail, guard } from "@/lib/http";
-import { draw, enter, entryFor, hasEntered, isOpen } from "@/lib/pitch";
+import { draw, enter, entryFor, entryIdFor, isOpen } from "@/lib/pitch";
 import { checkEntry, validToken } from "@/lib/pitch-rules";
 import { allow } from "@/lib/rate-limit";
 import { enabled } from "@/lib/redis";
@@ -7,16 +7,19 @@ import { enabled } from "@/lib/redis";
 const OFFLINE = "The draw is offline.";
 
 /** The draw as the big screen shows it: who is in and who has been picked, without the pitch texts. A device that has
-    entered can ask whether its own entry is still in. */
+    entered can ask whether its own entry is still in (`mine`) and whether it has been picked to come up (`picked`). */
 export async function GET(request: Request) {
   if (!enabled) return fail(OFFLINE, 503);
   const token = request.headers.get("x-pitch-token");
   return guard(async () => {
-    // Generous: a whole venue can share one address, and every phone that scans the code reads this once.
-    if (!(await allow(request, "pitch-read", 600, 20_000))) return fail("Too many requests. Wait a minute.", 429);
+    // Generous: a whole venue can share one address, the big screen asks every two seconds and every phone that has
+    // entered checks in every few seconds.
+    if (!(await allow(request, "pitch-read", 3000, 300_000))) return fail("Too many requests. Wait a minute.", 429);
     const state = await draw();
-    const mine = token && validToken(token) ? await hasEntered(token) : undefined;
-    return Response.json(mine === undefined ? state : { ...state, mine }, { headers: { "Cache-Control": "no-store" } });
+    if (!token || !validToken(token)) return Response.json(state, { headers: { "Cache-Control": "no-store" } });
+    const id = await entryIdFor(token);
+    const picked = Boolean(id) && state.picked.some((e) => e.id === id);
+    return Response.json({ ...state, mine: Boolean(id), picked }, { headers: { "Cache-Control": "no-store" } });
   }, "The draw is unreachable.");
 }
 

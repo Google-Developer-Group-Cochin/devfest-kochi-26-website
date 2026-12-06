@@ -55,9 +55,9 @@ function hubName(name: string) {
 }
 
 /* Sound, made in the browser: a click as each slice passes the pointer and a little run of notes for the winner.
-   Browsers only allow it after a tap, and the spin starts with one. */
+   Browsers only allow it after a tap or click on the page (see wakeSound). */
 let audio: AudioContext | null = null;
-function note(frequency: number, delay: number, length: number, volume: number) {
+export function note(frequency: number, delay: number, length: number, volume: number) {
   try {
     audio ??= new AudioContext();
     const at = audio.currentTime + delay;
@@ -70,6 +70,15 @@ function note(frequency: number, delay: number, length: number, volume: number) 
     wave.connect(gain).connect(audio.destination);
     wave.start(at);
     wave.stop(at + length + 0.02);
+  } catch {
+    // no sound on this device
+  }
+}
+/** Browsers start sound switched off until the page is tapped or clicked; the stage screen calls this on the first one. */
+export function wakeSound() {
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === "suspended") void audio.resume();
   } catch {
     // no sound on this device
   }

@@ -2,239 +2,152 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import PitchWheel, { winSound, type Entrant, type WheelHandle } from "./PitchWheel";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { EMPTY_STAGE, type Entrant, type Picked, type Stage } from "@/lib/stage";
+import StageTimer from "./PitchTimer";
+import PitchWheel, { wakeSound, winSound, type WheelHandle } from "./PitchWheel";
 import { GdgLogo } from "./shapes";
 
-type Picked = Entrant & { at: string };
-type Draw = { open: boolean; pool: Entrant[]; picked: Picked[]; pitches?: Record<string, string> };
+type Draw = { open: boolean; pool: Entrant[]; picked: Picked[]; stage: Stage; now: number };
 
-const KEY_STORE = "devfest-kochi-organiser-key";
-const NOBODY = "Nobody is in the draw yet.";
+/** The photo behind the talk: drop one of these into public/pitch/. Without one the talk gets a drawn backdrop. */
+const BACKDROPS = ["/pitch/stage-bg.jpg", "/pitch/stage-bg.png", "/pitch/stage-bg.webp"];
 
-const field = "ink-border rounded-full bg-white px-4 py-2";
-const button = "ink-border rounded-full bg-ink px-5 py-2 font-bold text-paper transition-transform active:scale-95 disabled:opacity-50";
+/** The first backdrop photo that loads, or null while looking and when there is none. */
+function useBackdrop() {
+  const [found, setFound] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const tryAt = (i: number) => {
+      if (i >= BACKDROPS.length) return;
+      const img = new Image();
+      img.onload = () => alive && setFound(BACKDROPS[i]);
+      img.onerror = () => alive && tryAt(i + 1);
+      img.src = BACKDROPS[i];
+    };
+    tryAt(0);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return found;
+}
+
 const small = "ink-border rounded-full bg-white px-3 py-1 text-sm font-bold transition-transform active:scale-95 disabled:opacity-50";
-
-class HttpError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
-
-async function ask(input: string, init?: RequestInit) {
-  const res = await fetch(input, { cache: "no-store", ...init });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new HttpError(json.error || "Couldn't reach the server.", res.status);
-  return json;
-}
-
-const post = (body: unknown) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-
-/** What the organisers' own view of the draw looks like; the public one is the same without `pitches`. */
-const load = (key: string): Promise<Draw> => (key ? ask("/api/pitch/organiser", post({ key })) : ask("/api/pitch"));
-
-const when = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
-
-/* The organiser key, kept for this tab only, so a reload on stage doesn't ask for it again. Read through
-   useSyncExternalStore, so the page is the same whether or not a key is stored when it first renders. */
-const keyListeners = new Set<() => void>();
-const keyStore = {
-  subscribe(fn: () => void) {
-    keyListeners.add(fn);
-    return () => void keyListeners.delete(fn);
-  },
-  get() {
-    try {
-      return sessionStorage.getItem(KEY_STORE) ?? "";
-    } catch {
-      return "";
-    }
-  },
-  set(value: string) {
-    try {
-      if (value) sessionStorage.setItem(KEY_STORE, value);
-      else sessionStorage.removeItem(KEY_STORE);
-    } catch {
-      // no storage: the key lasts until the page is closed
-    }
-    keyListeners.forEach((fn) => fn());
-  },
-};
-const noKey = () => "";
+const POLL_MS = 2000;
 
 /**
- * The big screen for the talk draw: the QR code to enter, how many are in, the wheel, and who has been picked.
- * Everyone sees it; the organiser key adds the controls.
+ * The big screen for the talk draw: the QR code to enter, how many are in, the wheel, and then the one person it
+ * picks, full screen over the backdrop photo with their pitch timer. It has no controls of its own: it follows what an organiser does on /pitch/admin, so nobody has
+ * to type a key in front of the hall.
  */
 export default function PitchStage({ url, qr }: { url: string; qr: string }) {
   const wheel = useRef<WheelHandle>(null);
-  const latest = useRef<Draw | null>(null); // the newest state from the server
-  const hold = useRef(false); // true while the wheel must stay as it is: it is turning, or the winner is on screen
-  const epoch = useRef(0); // goes up with each spin; answers to requests sent before it are then out of date
-  const pendingSpin = useRef(false);
-  const key = useSyncExternalStore(keyStore.subscribe, keyStore.get, noKey);
-  const [view, setView] = useState<Draw | null>(null);
-  const [typed, setTyped] = useState("");
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const latest = useRef<Draw | null>(null);
+  const played = useRef<number | null>(null); // the last spin this screen has turned the wheel for
+  const turning = useRef(false);
+  const soundOn = useRef(true);
+  const [draw, setDraw] = useState<Draw | null>(null);
+  const [shownSeq, setShownSeq] = useState<number | null>(null); // the spin whose winner the screen may show
   const [spinning, setSpinning] = useState(false);
-  const [winner, setWinner] = useState<Picked | null>(null);
+  const [frozen, setFrozen] = useState<Entrant[]>([]); // the wheel while it turns, whatever arrives meanwhile
   const [burst, setBurst] = useState(0);
-  const [message, setMessage] = useState("");
+  const [offset, setOffset] = useState(0); // server clock minus this one
   const [problem, setProblem] = useState("");
   const [sound, setSound] = useState(true);
   const [full, setFull] = useState(false);
-  const [pitches, setPitches] = useState(false);
+  const backdrop = useBackdrop();
 
-  const receive = useCallback((next: Draw) => {
-    latest.current = next;
-    if (!hold.current) setView(next);
-    // "Nobody is in the draw yet" stops being true the moment somebody enters.
-    setMessage((m) => (next.pool.length && m === NOBODY ? "" : m));
+  /** Turns the wheel when the organiser has spun since this screen last looked. */
+  const play = useCallback(function play(next: Draw) {
+    if (turning.current) return; // finish this spin first; the next one is picked up when it ends
+    const stage = next.stage;
+    // The first look, or a spin with nobody left on stage: show things as they are, without turning.
+    if (played.current === null || (stage.seq > played.current && !stage.winner)) {
+      played.current = stage.seq;
+      setShownSeq(stage.seq);
+      return;
+    }
+    if (stage.seq <= played.current || !stage.winner) return;
+    const seq = stage.seq;
+    const winner = stage.winner;
+    const index = stage.pool.findIndex((e) => e.id === winner.id);
+    turning.current = true;
+    setFrozen(stage.pool);
+    setSpinning(true);
+    const end = () => {
+      turning.current = false;
+      played.current = seq;
+      setSpinning(false);
+      setShownSeq(seq);
+      setBurst((b) => b + 1);
+      if (soundOn.current) winSound();
+      // The organiser may have spun again while it turned.
+      if (latest.current) play(latest.current);
+    };
+    if (index < 0 || !wheel.current) end();
+    else wheel.current.spin(index, stage.pool.length, end);
   }, []);
 
-  const forgetKey = useCallback(() => keyStore.set(""), []);
-
-  // Keep up with the draw: every few seconds, and sooner for an organiser, whose view has the pitch texts too.
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
-      const started = epoch.current;
       try {
-        const next = await load(key);
-        if (alive && started === epoch.current) {
+        const res = await fetch("/api/pitch", { cache: "no-store" });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error || "Couldn't reach the server.");
+        if (alive) {
+          const next = { ...(json as Draw), stage: (json as Draw).stage ?? EMPTY_STAGE };
+          latest.current = next;
           setProblem("");
-          receive(next);
+          setOffset(next.now - Date.now());
+          setDraw(next);
+          play(next);
         }
       } catch (error) {
-        if (!alive) return;
-        if (error instanceof HttpError && error.status === 401) forgetKey();
-        else setProblem((error as Error).message);
+        if (alive) setProblem((error as Error).message);
       }
-      if (alive) timer = setTimeout(poll, key ? 5000 : 4000);
+      if (alive) timer = setTimeout(poll, POLL_MS);
     };
     poll();
     return () => {
       alive = false;
       clearTimeout(timer);
     };
-  }, [key, receive, forgetKey]);
+  }, [play]);
 
   useEffect(() => {
     const onChange = () => setFull(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
+    // Sound only starts after the page is clicked; the first click anywhere (Full screen, say) switches it on.
+    addEventListener("pointerdown", wakeSound, { once: true });
+    addEventListener("keydown", wakeSound, { once: true });
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      removeEventListener("pointerdown", wakeSound);
+      removeEventListener("keydown", wakeSound);
+    };
   }, []);
-
-  const dismiss = useCallback(() => {
-    hold.current = false;
-    setWinner(null);
-    if (latest.current) setView(latest.current);
-  }, []);
-
-  useEffect(() => {
-    if (!winner) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && dismiss();
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  }, [winner, dismiss]);
-
-  const send = <T = Draw,>(extra: Record<string, unknown>, withKey = key) => ask("/api/pitch/organiser", post({ key: withKey, ...extra })) as Promise<T>;
-
-  async function act(extra: Record<string, unknown>, done: string) {
-    setBusy(true);
-    setMessage("");
-    try {
-      receive(await send(extra));
-      setMessage(done);
-      return true;
-    } catch (error) {
-      setMessage((error as Error).message);
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  /** The server picks; the wheel is only told where to stop. */
-  async function spin(withKey = key) {
-    if (busy || spinning) return;
-    setBusy(true);
-    setMessage("");
-    epoch.current++;
-    try {
-      if (!latest.current?.pool.length) throw new Error(NOBODY);
-      const { winner: picked, draw } = await send<{ winner: Picked; draw: Draw }>({ spin: true }, withKey);
-      hold.current = true;
-      setView(draw);
-      latest.current = { ...draw, pool: draw.pool.filter((e) => e.id !== picked.id), picked: [...draw.picked, picked] };
-      setWinner(null);
-      setSpinning(true);
-      const show = () => {
-        setSpinning(false);
-        setBusy(false);
-        setWinner(picked);
-        setBurst((b) => b + 1);
-        if (sound) winSound();
-      };
-      if (wheel.current) wheel.current.spin(draw.pool.findIndex((e) => e.id === picked.id), draw.pool.length, show);
-      else show();
-    } catch (error) {
-      setBusy(false);
-      setMessage((error as Error).message);
-      dismiss(); // nothing is turning: let the wheel show the draw as it is now
-    }
-  }
-
-  function pressSpin() {
-    if (key) spin();
-    else {
-      pendingSpin.current = true;
-      setAsking(true);
-    }
-  }
-
-  function closeAsk() {
-    pendingSpin.current = false;
-    setAsking(false);
-    setMessage("");
-  }
 
   function fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen?.()?.catch(() => {});
   }
 
-  async function unlock(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setMessage("");
-    try {
-      const next = (await ask("/api/pitch/organiser", post({ key: typed }))) as Draw;
-      keyStore.set(typed);
-      setTyped("");
-      receive(next);
-      setAsking(false);
-      setBusy(false);
-      if (pendingSpin.current) {
-        pendingSpin.current = false;
-        // The key was only just stored, so it is passed along rather than read back from the page.
-        spin(typed);
-      }
-    } catch (error) {
-      setBusy(false);
-      setMessage((error as Error).message);
-    }
+  function toggleSound() {
+    soundOn.current = !sound;
+    setSound(!sound);
   }
 
-  const count = view?.pool.length ?? 0;
-  const open = view?.open ?? true;
-  const unlocked = Boolean(key);
+  const stage = draw?.stage ?? EMPTY_STAGE;
+  // The winner card is up once the wheel has stopped on them, until the organiser presses Done.
+  const winner = !spinning && stage.winner && shownSeq === stage.seq ? stage.winner : null;
+  // While it turns, and while the winner is up, the wheel keeps everyone who was in that spin.
+  const wheelEntries = spinning ? frozen : winner ? stage.pool : (draw?.pool ?? []);
+  const count = draw?.pool.length ?? 0;
+  const open = draw?.open ?? true;
+  const speaker = draw?.picked[0] ?? null; // only one person speaks
 
   return (
     <main id="main" className="font-any-script mx-auto max-w-[1600px] px-4 py-5 sm:px-6 lg:px-10 lg:py-7">
@@ -244,17 +157,12 @@ export default function PitchStage({ url, qr }: { url: string; qr: string }) {
           DevFest Kochi
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setSound((s) => !s)} aria-pressed={sound} className={small}>
+          <button type="button" onClick={toggleSound} aria-pressed={sound} className={small}>
             {sound ? "Sound on" : "Sound off"}
           </button>
           <button type="button" onClick={fullscreen} className={small}>
             {full ? "Exit full screen" : "Full screen"}
           </button>
-          {unlocked && (
-            <button type="button" onClick={forgetKey} className={small}>
-              Lock
-            </button>
-          )}
         </div>
       </header>
 
@@ -274,8 +182,8 @@ export default function PitchStage({ url, qr }: { url: string; qr: string }) {
               </p>
               <p className="text-lg text-ink-soft">{count === 1 ? "pitch in the draw" : "pitches in the draw"}</p>
               <p className="mt-3">
-                <span className={`ink-border inline-block rounded-full px-4 py-1 font-bold ${open && view ? "bg-pastel-green" : "bg-pastel-red"}`}>
-                  {!view ? "Not connected" : open ? "Entries open" : "Entries closed"}
+                <span className={`ink-border inline-block rounded-full px-4 py-1 font-bold ${open && draw ? "bg-pastel-green" : "bg-pastel-red"}`}>
+                  {!draw ? "Not connected" : open ? "Entries open" : "Entries closed"}
                 </span>
               </p>
               <p className="mt-3 font-mono text-sm break-all text-ink-soft">{url.replace(/^https?:\/\//, "")}</p>
@@ -289,179 +197,86 @@ export default function PitchStage({ url, qr }: { url: string; qr: string }) {
         </section>
 
         <section>
-          <PitchWheel ref={wheel} entries={view?.pool} landed={winner} sound={sound} burst={burst} />
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={pressSpin} disabled={busy || spinning} className={`${button} px-9 py-3 text-xl`}>
-              {spinning ? "Spinning…" : "Spin"}
-            </button>
-            {unlocked && (
-              <>
-                <button type="button" disabled={busy || spinning} onClick={() => act({ open: !open }, open ? "Entries are closed." : "Entries are open.")} className={small}>
-                  {open ? "Close entries" : "Open entries"}
-                </button>
-                <button type="button" disabled={busy || spinning} onClick={() => setPitches((p) => !p)} aria-pressed={pitches} className={small}>
-                  {pitches ? "Hide pitches" : "Show pitches"}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy || spinning}
-                  onClick={() => confirm("Clear the whole draw? Every entry and every pick is deleted.") && act({ reset: true }, "The draw is cleared.")}
-                  className="text-sm underline underline-offset-4 disabled:opacity-50"
-                >
-                  Clear the draw
-                </button>
-              </>
-            )}
-          </div>
-          <p role="status" className="mt-2 min-h-6 text-center text-ink-soft">
-            {message || (!unlocked && "The organisers run the spin.")}
+          <PitchWheel ref={wheel} entries={wheelEntries} landed={winner} sound={sound} burst={burst} />
+          <p role="status" className="mt-4 min-h-7 text-center text-lg text-ink-soft">
+            {spinning ? "Spinning…" : speaker && !winner ? `${speaker.name} got the stage. Thanks, everyone!` : count ? "One spin picks the speaker. Stay tuned." : "Scan the code to be the first in."}
           </p>
         </section>
       </div>
 
-      <section className="mt-8 grid gap-6 lg:mt-10 lg:grid-cols-2">
-        <div className="ink-border rounded-3xl bg-white p-5 sm:p-6">
-          <h2 className="text-xl font-bold">
-            In the draw <span className="text-ink-soft">· {count}</span>
-          </h2>
-          {count === 0 ? (
-            <p className="mt-3 text-ink-soft">Nobody yet. Scan the code to be the first.</p>
-          ) : (
-            <ol className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2">
-              {view!.pool.map((e) => (
-                <li key={e.id} className="flex items-start justify-between gap-3 border-t border-ink/15 pt-2">
-                  <div className="min-w-0">
-                    <p className="font-bold">{e.name}</p>
-                    <p className="text-sm text-ink-soft">{e.title}</p>
-                    {pitches && view?.pitches?.[e.id] && <p className="mt-1 text-sm">{view.pitches[e.id]}</p>}
-                  </div>
-                  {unlocked && (
-                    <button
-                      type="button"
-                      disabled={busy || spinning}
-                      onClick={() => confirm(`Remove ${e.name} from the draw?`) && act({ remove: e.id }, `${e.name} was removed.`)}
-                      className="shrink-0 text-sm underline underline-offset-4 disabled:opacity-50"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-
-        <div className="ink-border rounded-3xl bg-white p-5 sm:p-6">
-          <h2 className="text-xl font-bold">
-            Picked <span className="text-ink-soft">· {view?.picked.length ?? 0}</span>
-          </h2>
-          {!view?.picked.length ? (
-            <p className="mt-3 text-ink-soft">No one yet.</p>
-          ) : (
-            <ol className="mt-3 space-y-2">
-              {view.picked.map((e, i) => (
-                <li key={e.id} className="flex items-start justify-between gap-3 border-t border-ink/15 pt-2">
-                  <div className="min-w-0">
-                    <p className="font-bold">
-                      {i + 1}. {e.name}
-                    </p>
-                    <p className="text-sm text-ink-soft">
-                      {e.title} · {when(e.at)}
-                    </p>
-                    {pitches && view.pitches?.[e.id] && <p className="mt-1 text-sm">{view.pitches[e.id]}</p>}
-                  </div>
-                  {unlocked && (
-                    <button type="button" disabled={busy || spinning} onClick={() => act({ restore: e.id }, `${e.name} is back in the draw.`)} className="shrink-0 text-sm underline underline-offset-4 disabled:opacity-50">
-                      Put back
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
+      <section className="ink-border mt-8 rounded-3xl bg-white p-5 sm:p-6 lg:mt-10">
+        <h2 className="text-xl font-bold">
+          In the draw <span className="text-ink-soft">· {count}</span>
+        </h2>
+        {count === 0 ? (
+          <p className="mt-3 text-ink-soft">Nobody yet. Scan the code to be the first.</p>
+        ) : (
+          <ol className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
+            {draw!.pool.map((e) => (
+              <li key={e.id} className="border-t border-ink/15 pt-2">
+                <p className="font-bold">{e.name}</p>
+                <p className="text-sm text-ink-soft">{e.title}</p>
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
 
       <AnimatePresence>
         {winner && (
           <motion.div
-            key="winner"
+            key={`winner-${stage.seq}`}
             role="dialog"
             aria-modal="true"
-            aria-label="The winner"
-            className="fixed inset-0 z-50 grid place-items-center bg-ink/70 p-4"
+            aria-label={`On stage: ${winner.name}`}
+            className="fixed inset-0 z-50 overflow-hidden bg-ink text-white"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            animate={{ opacity: 1, transition: { delay: 1, duration: 0.6 } }}
             exit={{ opacity: 0 }}
-            onClick={dismiss}
           >
-            <motion.div
-              className="ink-border w-full max-w-3xl rounded-3xl bg-paper p-8 text-center sm:p-12"
-              initial={{ scale: 0.6, rotate: -4, opacity: 0 }}
-              animate={{ scale: 1, rotate: 0, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 260, damping: 20 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <p className="font-mono text-sm uppercase tracking-widest text-ink-soft">You got the stage</p>
-              <p className="mt-3 text-[clamp(2.5rem,8vw,5.5rem)] leading-[0.95] font-bold tracking-[-0.04em] text-balance">{winner.name}</p>
-              <p className="mt-4 text-2xl font-medium text-balance sm:text-3xl">{winner.title}</p>
-              {unlocked && (
-                <div className="mt-8 flex flex-wrap justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      // The wheel keeps its last look until the new spin has its winner, so it doesn't flicker between the two.
-                      setWinner(null);
-                      spin();
-                    }}
-                    className={button}
-                  >
-                    Spin again
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (await act({ restore: winner.id }, `${winner.name} is back in the draw.`)) dismiss();
-                    }}
-                    className={small}
-                  >
-                    Put back in the draw
-                  </button>
-                </div>
-              )}
-            </motion.div>
+            {backdrop ? (
+              <motion.div
+                aria-hidden
+                className="absolute inset-0 bg-cover bg-center"
+                style={{ backgroundImage: `url(${backdrop})` }}
+                initial={{ scale: 1.12 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: 14, ease: "easeOut" }}
+              />
+            ) : (
+              <div aria-hidden className="absolute inset-0">
+                <div className="absolute -top-[20vh] -left-[10vw] h-[70vh] w-[70vh] rounded-full bg-blue/40 blur-3xl" />
+                <div className="absolute top-[30vh] -right-[15vw] h-[80vh] w-[80vh] rounded-full bg-red/30 blur-3xl" />
+                <div className="absolute -bottom-[30vh] left-[30vw] h-[60vh] w-[60vh] rounded-full bg-yellow/30 blur-3xl" />
+                <img src="/kochi/cheenavala.svg" alt="" className="absolute right-[3vw] bottom-0 w-[min(55vw,900px)] opacity-[0.12] invert" />
+              </div>
+            )}
+            {/* Keeps the words readable over any photo. */}
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ink via-ink/75 to-ink/25" />
+
+            <div className="relative flex h-full flex-col px-[6vw] py-[5vh]">
+              <div className="flex items-center justify-between gap-4">
+                <p className="flex items-center gap-3 text-xl font-bold tracking-tight">
+                  <GdgLogo className="h-7 w-auto" />
+                  DevFest Kochi
+                </p>
+                <p className="rounded-full border-2 border-white/70 px-4 py-1 font-mono text-sm uppercase tracking-widest">Pitch a talk</p>
+              </div>
+
+              <div className="mt-auto grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_auto]">
+                <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.2, type: "spring", stiffness: 160, damping: 20 }}>
+                  <p className="inline-block rounded-full bg-yellow px-4 py-1 font-mono text-sm font-bold uppercase tracking-widest text-ink">{stage.timer ? "Now pitching" : "You got the stage"}</p>
+                  <p className="mt-5 text-[clamp(3rem,9vw,9rem)] leading-[0.9] font-bold tracking-[-0.045em] text-balance">{winner.name}</p>
+                  <p className="mt-5 max-w-[30ch] text-[clamp(1.5rem,3vw,2.75rem)] leading-tight font-medium text-balance text-white/85">{winner.title}</p>
+                </motion.div>
+                <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.4, type: "spring", stiffness: 160, damping: 20 }}>
+                  <StageTimer timer={stage.timer} offset={offset} sound={sound} />
+                </motion.div>
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-
-      {asking && (
-        <div role="dialog" aria-modal="true" aria-label="Organiser key" className="fixed inset-0 z-50 grid place-items-center bg-ink/70 p-4" onClick={closeAsk}>
-          <form onSubmit={unlock} onClick={(e) => e.stopPropagation()} className="ink-border w-full max-w-sm rounded-3xl bg-paper p-6">
-            <label htmlFor="organiser-key" className="block font-bold">
-              Organiser key
-            </label>
-            <input
-              id="organiser-key"
-              type="password"
-              autoFocus
-              required
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              className={`${field} mt-2 w-full`}
-            />
-            {message && <p className="mt-2 text-sm font-bold text-red">{message}</p>}
-            <div className="mt-4 flex gap-2">
-              <button disabled={busy} className={button}>
-                {busy ? "Checking…" : "Unlock"}
-              </button>
-              <button type="button" onClick={closeAsk} className={small}>
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
     </main>
   );
 }

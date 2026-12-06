@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="288" viewBox="0 0 11 9" shape-rendering="crispEdges">
+  <title>Kili fly_1_left</title>
+  <path fill="#3fd06a" d="M4 1H7V2H8V3H9V4H10V6H9V5H6V6H8V7H5V6H3V2H4V3H5V2H4Z"/>
+  <path fill="#0c1a10" d="M4 0H7V1H4ZM3 1H4V2H3ZM7 1H8V2H7ZM1 2H3V3H1ZM8 2H9V3H8ZM0 3H1V4H0ZM9 3H10V4H9ZM1 4H2V5H1ZM10 4H11V6H10ZM2 5H3V6H2ZM3 6H4V7H3ZM9 6H10V7H9ZM4 7H5V8H4ZM6 7H7V8H6ZM8 7H9V8H8ZM5 8H6V9H5ZM7 8H8V9H7Z"/>
+  <path fill="#1f8a3a" d="M6 5H9V7H8V6H6Z"/>
+  <path fill="#e63b2e" d="M1 3H3V5H2V4H1Z"/>
+  <path fill="#f0b030" d="M5 7H6V8H5ZM7 7H8V8H7Z"/>
+  <path fill="#101010" d="M4 2H5V3H4Z"/>
+  <path fill="#d23a6a" d="M4 6H5V7H4Z"/>
+</svg>

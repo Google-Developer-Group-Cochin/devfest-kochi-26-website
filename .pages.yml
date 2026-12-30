@@ -71,6 +71,7 @@ content:
       - { name: venue, label: Venue building, type: string }
       - { name: venueArea, label: Venue address, type: string }
       - { name: mapsUrl, label: Google Maps link, type: string }
+      - { name: photosUrl, label: Event photos link (empty hides the button), type: string, required: false }
       - { name: communityUrl, label: Community page link, type: string }
       - { name: email, label: Contact email, type: string }
       - { name: aboutTitle, label: About heading, type: string }

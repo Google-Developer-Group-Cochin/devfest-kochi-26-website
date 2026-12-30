@@ -99,13 +99,14 @@ export default function Hero() {
         </motion.p>
 
         <MotionLink
-          href="/agenda"
+          href={event.photosUrl || "/agenda"}
+          {...(event.photosUrl && { target: "_blank", rel: "noopener" })}
           className="group ink-border pointer-events-auto mt-7 inline-flex items-center gap-3 rounded-full bg-ink py-4 pr-4 pl-8 text-xl font-bold whitespace-nowrap text-paper transition-transform hover:-rotate-2 active:scale-95 sm:mt-[clamp(1rem,4svh,2.25rem)] sm:py-[clamp(0.75rem,2.4svh,1.25rem)] sm:pr-5 sm:pl-10 sm:text-[clamp(1.25rem,3svh,1.5rem)] short:sm:py-2.5"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.1, duration: 0.5 }}
         >
-          See the agenda
+          {event.photosUrl ? "Find your photos" : "See the agenda"}
           <span aria-hidden className="grid size-9 place-items-center rounded-full bg-(--track) text-ink transition-[transform,background-color] duration-300 group-hover:translate-x-1 sm:size-11">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 9h11M10 4l5 5-5 5" />
